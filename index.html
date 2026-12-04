@@ -112,8 +112,14 @@
                     <div id="outputText" class="output-area" tabindex="0" lang="zh-Hans" role="region" aria-labelledby="outputLabel">
                         <span class="placeholder-text">轉換結果將顯示在這裡...</span>
                     </div>
-                    <div class="panel-footer">
+                    <div class="panel-footer panel-footer-split">
                         <span id="outputCount" class="char-count">0 字</span>
+                        <label class="phrase-toggle"
+                            title="把台灣慣用詞換成大陸用詞，例如：軟體→软件、網路→网络、影片→视频。可能改變原意，請自行校對。">
+                            <input type="checkbox" id="phraseToggle" role="switch">
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-text">兩岸用詞轉換</span>
+                        </label>
                     </div>
                 </div>
             </div>
@@ -136,7 +142,10 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- OpenCC 轉換引擎由 script.js 以 async + SRI 方式載入，以便處理載入失敗 -->
+    <!-- OpenCC 轉換引擎：async 讓瀏覽器提早下載且不阻塞畫面；integrity（SRI）確保 CDN 檔案未被竄改 -->
+    <script id="openccScript" src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js"
+        integrity="sha384-gR1xgsvr8zXZNq45n4hFrHZ0spXyiQUaxWJAs87khN0iyoH44EzuRkWi0TzlU5Q1"
+        crossorigin="anonymous" async></script>
     <script src="script.js"></script>
 </body>
 

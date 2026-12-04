@@ -657,3 +657,82 @@ textarea,
         font-size: 0.7rem;
     }
 }
+
+/* 兩岸用詞轉換開關 */
+.panel-footer-split {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: calc(1.6rem + 1.2rem + 1px); /* 與輸入區頁尾等高 */
+}
+
+.phrase-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+}
+
+.phrase-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+
+.toggle-track {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background var(--transition);
+    flex-shrink: 0;
+}
+
+.toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: transform var(--transition), background var(--transition);
+}
+
+.phrase-toggle input:checked + .toggle-track {
+    background: var(--accent);
+}
+
+.phrase-toggle input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(12px);
+    background: #fff;
+}
+
+.phrase-toggle input:checked ~ .toggle-text {
+    color: var(--text);
+}
+
+.phrase-toggle input:focus-visible + .toggle-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.phrase-toggle:hover .toggle-text {
+    color: var(--text);
+}
+
+/* 觸控裝置：放大開關的點擊範圍 */
+@media (pointer: coarse) {
+    .phrase-toggle {
+        padding: 0.5rem 0;
+    }
+}

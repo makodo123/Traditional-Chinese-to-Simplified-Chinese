@@ -14,6 +14,7 @@
     const clearBtn = document.getElementById('clearBtn');
     const copyBtn = document.getElementById('copyBtn');
     const toast = document.getElementById('toast');
+    const phraseToggle = document.getElementById('phraseToggle');
 
     const PLACEHOLDER_HTML = '<span class="placeholder-text">轉換結果將顯示在這裡...</span>';
     const IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
@@ -21,26 +22,47 @@
     const IS_TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
 
     // OpenCC converter: Traditional (tw) → Simplified (cn)
+    //   tw  ：只轉換字形（軟體 → 软体）
+    //   twp ：同時轉換兩岸慣用詞（軟體 → 软件、網路 → 网络）
     let converter = null;
     let isConverterReady = false;
     let engineFailed = false;
 
-    // 轉換引擎從 CDN 非同步載入。由這裡建立 <script>，才能在請求開始前掛上 onload / onerror，
-    // 載入失敗時立即告訴使用者，而不是永遠顯示「載入中」。
-    // integrity（SRI）確保 CDN 上的檔案未被竄改：此腳本能讀到使用者輸入的所有文字。
-    const ENGINE_SRC = 'https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js';
-    const ENGINE_SRI = 'sha384-gR1xgsvr8zXZNq45n4hFrHZ0spXyiQUaxWJAs87khN0iyoH44EzuRkWi0TzlU5Q1';
+    // ── 兩岸用詞轉換開關（預設關閉，記住使用者的選擇）──
+    const PHRASE_KEY = 'ttos_phrase_mode';
+    let phraseMode = false;
+    try { phraseMode = localStorage.getItem(PHRASE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
+    phraseToggle.checked = phraseMode;
+
+    const converterCache = {};
+    function buildConverter() {
+        const from = phraseMode ? 'twp' : 'tw';
+        if (!converterCache[from]) converterCache[from] = OpenCC.Converter({ from, to: 'cn' });
+        converter = converterCache[from];
+    }
+
+    // 轉換引擎由 index.html 的 <script id="openccScript" async> 從 CDN 載入（含 SRI）。
+    // 載入失敗時要立即告訴使用者，而不是永遠顯示「載入中」。
     const ENGINE_SLOW_MS = 10000;
 
-    function loadEngine() {
-        const script = document.createElement('script');
-        script.src = ENGINE_SRC;
-        script.integrity = ENGINE_SRI;
-        script.crossOrigin = 'anonymous';
-        script.async = true;
-        script.addEventListener('load', initConverter);
-        script.addEventListener('error', failEngine);
-        document.head.appendChild(script);
+    function watchEngine() {
+        if (typeof OpenCC !== 'undefined') {
+            initConverter(); // 本檔執行前就已載入完成
+            return;
+        }
+        const script = document.getElementById('openccScript');
+        if (script) {
+            script.addEventListener('load', initConverter);
+            script.addEventListener('error', failEngine);
+        }
+        // 若腳本在本檔執行前就已失敗，error 事件已經錯過；
+        // window 的 load 事件會等所有 async 腳本結束，屆時仍未定義即視為失敗
+        const checkAfterLoad = () => {
+            if (typeof OpenCC === 'undefined') failEngine();
+            else initConverter();
+        };
+        if (document.readyState === 'complete') checkAfterLoad();
+        else window.addEventListener('load', checkAfterLoad);
 
         setTimeout(() => {
             if (!isConverterReady && !engineFailed) {
@@ -50,12 +72,13 @@
     }
 
     function initConverter() {
+        if (isConverterReady) return;
         if (typeof OpenCC === 'undefined') {
             failEngine();
             return;
         }
         try {
-            converter = OpenCC.Converter({ from: 'tw', to: 'cn' });
+            buildConverter();
             isConverterReady = true;
             engineFailed = false;
         } catch (error) {
@@ -511,6 +534,26 @@
         }, duration);
     }
 
+    // ── 兩岸用詞轉換開關 ─────────────────────
+    phraseToggle.addEventListener('change', () => {
+        phraseMode = phraseToggle.checked;
+        try { localStorage.setItem(PHRASE_KEY, phraseMode ? '1' : '0'); } catch (e) { /* ignore */ }
+
+        if (isConverterReady) {
+            try {
+                buildConverter();
+            } catch (error) {
+                console.error('OpenCC init error:', error);
+                showToast('❌ 切換失敗，請重新整理頁面');
+                return;
+            }
+            convert();
+        }
+        showToast(phraseMode
+            ? '🔁 已開啟兩岸用詞轉換：軟體→软件、網路→网络（可能改變原意，請校對）'
+            : '🔤 已關閉兩岸用詞轉換：只轉換字形', false, 3500);
+    });
+
     // ── Analytics ───────────────────────────
     // 僅輸出到本機 console，不會傳送到任何伺服器
     function trackEvent(action, data) {
@@ -523,7 +566,7 @@
     }
 
     // ── Initialize ──────────────────────────
-    loadEngine();
+    watchEngine();
 
     function init() {
         loadFromLocalStorage();
