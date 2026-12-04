@@ -267,7 +267,12 @@ textarea::placeholder {
 .output-area {
     font-family: var(--font-sc);
     user-select: text;
+    white-space: pre-wrap; /* 保留原文的換行與空白 */
     word-break: break-word;
+}
+
+.is-hidden {
+    display: none !important;
 }
 
 .placeholder-text {
@@ -631,6 +636,13 @@ textarea,
     color: white;
     transform: scale(1.1);
     box-shadow: 0 6px 20px var(--accent-glow);
+}
+
+/* 觸控裝置沒有實體鍵盤，隱藏快捷鍵提示 */
+@media (hover: none) and (pointer: coarse) {
+    .shortcuts-hint {
+        display: none;
+    }
 }
 
 /* 響應式快捷鍵提示 */

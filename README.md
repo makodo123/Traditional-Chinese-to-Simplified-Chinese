@@ -2,7 +2,7 @@
 
 一個簡潔、美觀、高效的線上繁體中文轉簡體中文工具。
 
-[![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/TtoS/)
+[![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## ✨ 特色功能
@@ -72,9 +72,9 @@ TtoS/
 
 使用 [OpenCC](https://github.com/BYVoid/OpenCC) (Open Chinese Convert) 進行高精準度轉換：
 
-- 支援台灣正體 → 大陸簡體
-- 智能詞彙轉換（例如：軟體 → 软件）
+- 支援台灣正體 → 大陸簡體（字形轉換，例如：頭髮 → 头发、後面 → 后面）
 - 保留原文格式與換行
+- 不轉換兩岸慣用詞：例如「軟體」會轉為「软体」，而不是「软件」
 
 ### 互動功能
 
@@ -114,7 +114,7 @@ TtoS/
 
 ## 📧 聯絡
 
-如有問題或建議，歡迎透過 [GitHub Issues](https://github.com/makodo123/TtoS/issues) 反饋。
+如有問題或建議，歡迎透過 [GitHub Issues](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/issues) 反饋。
 
 ---
 

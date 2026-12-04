@@ -4,19 +4,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>繁簡轉換器 | 繁體中文轉簡體中文</title>
     <meta name="description" content="免費線上繁體中文轉換簡體中文工具，一鍵複製，支援手機與電腦。">
     
     <!-- SEO優化 -->
     <meta name="keywords" content="繁簡轉換,繁體轉簡體,中文轉換,簡繁轉換器,線上轉換">
     <meta name="author" content="TtoS">
-    <link rel="canonical" href="https://makodo123.github.io/TtoS/">
+    <link rel="canonical" href="https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/">
     
     <!-- Open Graph -->
     <meta property="og:title" content="繁簡轉換器 | 免費線上轉換工具">
     <meta property="og:description" content="免費、快速、隱私安全的繁體中文轉簡體中文工具">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://makodo123.github.io/TtoS/">
+    <meta property="og:url" content="https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/">
     
     <!-- Favicon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>繁</text></svg>">
@@ -24,7 +27,7 @@
     <!-- Preconnect for performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     
     <!-- Fonts with display=swap for better performance -->
     <link
@@ -56,7 +59,7 @@
             <div class="panels">
                 <div class="panel panel-input">
                     <div class="panel-header">
-                        <span class="panel-label">繁體中文</span>
+                        <span class="panel-label" id="inputLabel">繁體中文</span>
                         <div class="panel-actions">
                             <button id="clearBtn" class="btn-icon" title="清除" aria-label="清除文字">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -67,7 +70,7 @@
                             </button>
                         </div>
                     </div>
-                    <textarea id="inputText" placeholder="在此輸入或貼上繁體中文文字..." spellcheck="false" maxlength="10000"></textarea>
+                    <textarea id="inputText" aria-labelledby="inputLabel" placeholder="在此輸入或貼上繁體中文文字..." spellcheck="false" maxlength="10000"></textarea>
                     <div class="panel-footer">
                         <span id="inputCount" class="char-count">0 字</span>
                         <span class="char-limit">/ 10000</span>
@@ -88,25 +91,25 @@
 
                 <div class="panel panel-output">
                     <div class="panel-header">
-                        <span class="panel-label">简体中文</span>
+                        <span class="panel-label" id="outputLabel" lang="zh-Hans">简体中文</span>
                         <div class="panel-actions">
                             <button id="copyBtn" class="btn-icon btn-copy" title="一鍵複製" aria-label="複製到剪貼簿">
-                                <svg class="icon-copy" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                <svg class="icon-copy" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                     stroke-linejoin="round">
                                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                                 </svg>
-                                <svg class="icon-check" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                                    stroke-linejoin="round" style="display:none;">
+                                    stroke-linejoin="round" class="icon-check is-hidden" aria-hidden="true">
                                     <polyline points="20 6 9 17 4 12"></polyline>
                                 </svg>
                                 <span class="copy-label">複製</span>
                             </button>
                         </div>
                     </div>
-                    <div id="outputText" class="output-area" tabindex="0">
+                    <div id="outputText" class="output-area" tabindex="0" lang="zh-Hans" role="region" aria-labelledby="outputLabel">
                         <span class="placeholder-text">轉換結果將顯示在這裡...</span>
                     </div>
                     <div class="panel-footer">
@@ -119,22 +122,21 @@
             <div class="shortcuts-hint">
                 <div class="shortcuts-title">⌨️ 快捷鍵</div>
                 <div class="shortcuts-list">
-                    <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 轉換</span>
-                    <span><kbd>Ctrl</kbd>+<kbd>K</kbd> 清除</span>
-                    <span><kbd>Ctrl</kbd>+<kbd>/</kbd> 幫助</span>
+                    <span><kbd data-mod>Ctrl</kbd>+<kbd>Enter</kbd> 轉換</span>
+                    <span><kbd data-mod>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>Esc</kbd> 清除</span>
+                    <span><kbd data-mod>Ctrl</kbd>+<kbd>/</kbd> 幫助</span>
                 </div>
             </div>
         </main>
 
         <footer class="footer">
-            <p>支援桌面與行動裝置 · 資料不離開您的瀏覽器 · <a href="https://github.com/makodo123/TtoS" target="_blank" rel="noopener">GitHub</a></p>
+            <p>支援桌面與行動裝置 · 資料不離開您的瀏覽器 · <a href="https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese" target="_blank" rel="noopener noreferrer">GitHub</a></p>
         </footer>
     </div>
 
-    <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Load OpenCC async for better performance -->
-    <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js" async></script>
+    <!-- OpenCC 轉換引擎由 script.js 以 async + SRI 方式載入，以便處理載入失敗 -->
     <script src="script.js"></script>
 </body>
 
