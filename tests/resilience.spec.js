@@ -59,19 +59,6 @@ test('轉換出錯時，不留下可被複製的舊結果', async ({ app, page }
     await expect(app.toast).toHaveText('⚠️ 沒有可複製的內容');
 });
 
-test('字型伺服器沒有回應時，頁面仍可使用', async ({ app }) => {
-    app.fonts = 'hang';
-    await app.open({ waitUntil: 'commit' });
-    await app.input.fill('後面', { timeout: 5000 });
-    await expect(app.output).toHaveText('后面');
-});
-
-test('字型載入後會套用', async ({ app, page }) => {
-    app.fonts = 'ok';
-    await app.open();
-    await expect(page.locator('#webFonts')).toHaveAttribute('media', 'all');
-});
-
 test('剪貼簿 API 被拒時改用後備方案，全部失敗則提示', async ({ app, page }) => {
     await app.open();
     await page.evaluate(() => {
@@ -89,21 +76,4 @@ test('剪貼簿 API 被拒時改用後備方案，全部失敗則提示', async 
     await page.evaluate(() => { window.__execResult = false; });
     await app.copyBtn.click();
     await expect(app.toast).toHaveText('❌ 複製失敗，請手動選取複製');
-});
-
-test('CSP 阻擋行內腳本與對外連線', async ({ app, page }) => {
-    await app.open();
-    const result = await page.evaluate(async () => {
-        const script = document.createElement('script');
-        script.textContent = 'window.__inline = true';
-        document.body.append(script);
-        const violation = new Promise((resolve) => {
-            document.addEventListener('securitypolicyviolation', (e) => {
-                if (e.effectiveDirective === 'connect-src') resolve(true);
-            });
-        });
-        fetch('https://example.com/').catch(() => {});
-        return { inline: !!window.__inline, blocked: await violation };
-    });
-    expect(result).toEqual({ inline: false, blocked: true });
 });

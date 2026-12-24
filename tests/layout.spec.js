@@ -55,7 +55,7 @@ for (const state of ['空白', '有內容', '引擎失敗', '清除後']) {
 test.describe('停用 JavaScript', () => {
     test.use({ javaScriptEnabled: false });
     test('顯示說明', async ({ page }) => {
-        await page.route(/jsdelivr|fonts\./, (r) => r.abort());
+        await page.route(/jsdelivr/, (r) => r.abort());
         await page.goto('/');
         expect(await page.locator('.noscript-notice').boundingBox()).not.toBeNull();
     });

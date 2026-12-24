@@ -6,6 +6,7 @@ const { test: base, expect } = require('@playwright/test');
 const ENGINE_PATH = path.join(__dirname, '..', 'node_modules', 'opencc-js', 'dist', 'umd', 't2cn.js');
 const ENGINE = fs.readFileSync(ENGINE_PATH, 'utf8');
 
+const ENGINE_URL = 'https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js';
 const PLACEHOLDER = '轉換結果將顯示在這裡...';
 const SAVED_KEY = 'ttos_last_conversion';
 const DEBOUNCE_WAIT = 200; // 大於 script.js 的 80 ms debounce，用於「確認沒有發生」的檢查
@@ -26,9 +27,12 @@ class App {
         this.phraseLabel = page.locator('.phrase-toggle');
         this.engine = 'ok'; // ok | fail | tampered
         this.engineDelay = 0;
-        this.fonts = 'fail'; // fail | ok | hang
+        this.requests = []; // 對外部網站的請求
         this.errors = [];
         page.on('pageerror', (e) => this.errors.push(e.message));
+        page.on('request', (r) => {
+            if (/^https?:/.test(r.url()) && new URL(r.url()).hostname !== '127.0.0.1') this.requests.push(r.url());
+        });
     }
 
     async setup() {
@@ -40,11 +44,6 @@ class App {
                 headers: { 'access-control-allow-origin': '*' },
                 body: this.engine === 'tampered' ? `${ENGINE}\n// tampered` : ENGINE,
             });
-        });
-        await this.page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => {
-            if (this.fonts === 'hang') return undefined; // 永不回應
-            if (this.fonts === 'fail') return route.abort();
-            return route.fulfill({ contentType: 'text/css', body: '@font-face{font-family:t;src:local(t)}' });
         });
         // 固定平台，讓結果不受執行測試的作業系統影響
         await this.setPlatform('Win32');
@@ -121,4 +120,4 @@ const savedEntry = (input, output, ageMs = 600000) => ({
     [SAVED_KEY]: JSON.stringify({ input, output, timestamp: Date.now() - ageMs }),
 });
 
-module.exports = { test, expect, savedEntry, ENGINE_PATH, PLACEHOLDER, SAVED_KEY, HOUR: 3600000 };
+module.exports = { test, expect, savedEntry, ENGINE_PATH, ENGINE_URL, PLACEHOLDER, SAVED_KEY, HOUR: 3600000 };

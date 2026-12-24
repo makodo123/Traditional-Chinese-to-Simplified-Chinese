@@ -97,7 +97,7 @@ test('按上一頁返回時，結果與字數同步', async ({ app, page }) => {
 test('空白分頁切換開關，不會刪除其他分頁保存的內容', async ({ app, page, context }) => {
     await app.open();
     const other = await context.newPage();
-    await other.route(/jsdelivr|fonts\./, (r) => r.abort());
+    await other.route(/jsdelivr/, (r) => r.abort());
     await other.goto('/');
     await app.input.fill('後面');
     await expect.poll(async () => (await app.saved())?.input).toBe('後面');

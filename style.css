@@ -18,8 +18,9 @@
     --success: #4ade80;
     --radius: 16px;
     --radius-sm: 10px;
-    --font-tc: 'Noto Sans TC', sans-serif;
-    --font-sc: 'Noto Sans SC', sans-serif;
+    /* 只用裝置內建的字型：網路字型會依畫面上的字分批下載，間接透露使用者輸入的內容 */
+    --font-tc: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', sans-serif;
+    --font-sc: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
     --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 

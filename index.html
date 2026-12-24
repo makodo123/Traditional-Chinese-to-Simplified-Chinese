@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+        content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js; style-src 'self'; font-src 'none'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>繁簡轉換器 | 繁體中文轉簡體中文</title>
     <meta name="description" content="免費線上繁體中文轉換簡體中文工具，一鍵複製，支援手機與電腦。">
@@ -25,15 +25,8 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>繁</text></svg>">
     
     <!-- Preconnect for performance -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     
-    <!-- 字型以 media="print" 載入，不阻塞畫面；載入完成後由 script.js 改為 all。
-         否則 Google Fonts 連不上時，整頁會空白且無法使用 -->
-    <link id="webFonts" media="print"
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap"
-        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     
     <!-- PWA support (optional) -->
@@ -145,7 +138,8 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- OpenCC 轉換引擎：async 讓瀏覽器提早下載且不阻塞畫面；integrity（SRI）確保 CDN 檔案未被竄改 -->
+    <!-- OpenCC 轉換引擎：async 讓瀏覽器提早下載且不阻塞畫面；integrity（SRI）確保 CDN 檔案未被竄改。
+         升級版本時，要一併更新 integrity 與上方 CSP 的 script-src 網址 -->
     <script id="openccScript" src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js"
         integrity="sha384-gR1xgsvr8zXZNq45n4hFrHZ0spXyiQUaxWJAs87khN0iyoH44EzuRkWi0TzlU5Q1"
         crossorigin="anonymous" async></script>

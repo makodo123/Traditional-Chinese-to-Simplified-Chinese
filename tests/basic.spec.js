@@ -113,5 +113,15 @@ test('大量重複操作後狀態仍正確', async ({ app, page }) => {
     });
     await app.input.fill('頭髮');
     await expect(app.output).toHaveText('头发');
-    expect(await app.history()).toHaveLength(10);
+});
+
+test('歷史最多保留 10 筆，新的在前', async ({ app }) => {
+    for (let i = 1; i <= 12; i++) {
+        await app.input.fill(`第${i}筆`);
+        await app.convertBtn.click();
+    }
+    const history = await app.history();
+    expect(history).toHaveLength(10);
+    expect(history[0][0]).toBe('第12筆');
+    expect(history[9][0]).toBe('第3筆');
 });

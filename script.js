@@ -122,8 +122,7 @@
 
         if (!raw.trim()) {
             showPlaceholder(PLACEHOLDER_TEXT);
-            // 手動刪光文字等同清除：保存的內容也要刪除，否則重新開啟時又會出現
-            removeSaved();
+            wipeStoredText(); // 手動刪光文字等同按「清除」
             return false;
         }
 
@@ -298,6 +297,14 @@
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
     }
 
+    // 清空內容時，本機不再留下任何原文或結果（包含歷史記錄）
+    let wipeCount = 0;
+    function wipeStoredText() {
+        wipeCount++;
+        removeSaved();
+        try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* storage unavailable */ }
+    }
+
     // 時間在未來（系統時鐘被調過）超過期限也視為過期，否則會一直留著；NaN 同樣視為過期
     function isFresh(timestamp) {
         return Math.abs(Date.now() - timestamp) < RETENTION_MS;
@@ -318,6 +325,8 @@
     }
 
     function loadFromLocalStorage() {
+        // 被其他網站以 iframe 嵌入時，不顯示先前保存的內容
+        if (window.self !== window.top) return;
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (!saved) return;
@@ -530,6 +539,7 @@
 
         // 先記下原文：等待剪貼簿期間使用者可能已修改輸入
         const source = inputText.value;
+        const wipesBefore = wipeCount;
         const text = outputText.textContent;
         if (!text || !hasOutput()) {
             showToast('⚠️ 沒有可複製的內容');
@@ -547,7 +557,8 @@
         if (ok) {
             showToast('✅ 已複製到剪貼簿', true);
             setCopiedState(true);
-            addToHistory(source, text);
+            // 等待期間已清除的話，不可再把內容寫回歷史
+            if (wipeCount === wipesBefore) addToHistory(source, text);
             trackEvent('copy', { length: text.length });
         } else {
             showToast('❌ 複製失敗，請手動選取複製');
@@ -650,14 +661,6 @@
         console.log(`[Analytics] ${action}:`, data);
     }
 
-    // ── 字型載入完成後才套用（見 index.html 的說明）──
-    const webFonts = document.getElementById('webFonts');
-    if (webFonts) {
-        const applyFonts = () => { webFonts.media = 'all'; };
-        if (webFonts.sheet) applyFonts();
-        else webFonts.addEventListener('load', applyFonts);
-    }
-
     // ── 依平台顯示正確的修飾鍵（Mac 顯示 ⌘）──
     if (IS_MAC) {
         document.querySelectorAll('kbd[data-mod]').forEach(k => { k.textContent = '⌘'; });
@@ -702,7 +705,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.2.2',
+        version: '1.2.3',
         getHistory,
         clearHistory,
         shortcuts
