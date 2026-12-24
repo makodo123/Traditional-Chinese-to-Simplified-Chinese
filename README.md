@@ -3,8 +3,9 @@
 一個簡潔、美觀、高效的線上繁體中文轉簡體中文工具。
 
 [![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
+[![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.2.2-informational)
+![Version](https://img.shields.io/badge/version-1.2.3-informational)
 
 ## 🎯 線上體驗
 
@@ -72,22 +73,25 @@ Mac 請將 `Ctrl` 換成 `⌘`（`Ctrl + K` 在 Mac 上保留系統原本的「�
 - **文字不會上傳**：轉換完全在瀏覽器內進行，沒有後端伺服器
 - **本機保存**：上次的輸入與結果會存在瀏覽器的 localStorage，方便重新開啟時恢復；
   按「清除」或把文字刪光即刪除；超過 24 小時的內容會在下次開啟頁面時自動刪除
-- **歷史記錄**：只在「複製」或「手動轉換」時記錄最近 10 筆（各保留前 100 字），按「清除」不會刪除。
+- **歷史記錄**：只在「複製」或「手動轉換」時記錄最近 10 筆（各保留前 100 字），按「清除」或把文字刪光時一併刪除。
   超過 24 小時的記錄會在下次開啟頁面時自動刪除，也可在瀏覽器主控台執行 `TtoS.clearHistory()` 立即清除
 - **防竄改**：從 CDN 載入的 OpenCC 加上 [SRI 完整性驗證](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity)，
   檔案被竄改時瀏覽器會拒絕執行；頁面另設有 Content Security Policy
-- 外部資源只有 jsDelivr（OpenCC）與 Google Fonts（字型），兩者都不會收到你輸入的文字
+- **唯一的外部連線**是向 jsDelivr 下載 OpenCC，網址固定、與輸入內容無關。
+  字型使用裝置內建的字型，因為網路字型會依畫面上的字分批下載，間接透露輸入了哪些字
+- **被其他網站嵌入時**，不會顯示先前保存的內容
+- 限制：同一個 GitHub 帳號下的 GitHub Pages 共用瀏覽器儲存空間，自行部署時若有疑慮請使用獨立網域
 
 ## 🛠️ 技術架構
 
 - **HTML5 / CSS3** - 語義化標記、現代化樣式與動態背景
 - **JavaScript** - 原生 JS，無框架、無建置步驟
 - **OpenCC** - 開源中文轉換引擎（[opencc-js](https://github.com/nk2028/opencc-js) 1.0.5，`tw` / `twp` → `cn`）
-- **Google Fonts** - 思源黑體 (Noto Sans TC/SC)
+- **字型** - 裝置內建的黑體（思源黑體、蘋方、微軟正黑體／雅黑體）
 
 ## 📦 本地部署
 
-> 需要連網：OpenCC 與字型由 CDN 載入。若轉換引擎載入失敗（例如網路被擋或廣告阻擋器攔截），頁面會顯示提示；字型載入失敗則改用系統字型，不影響使用。
+> 需要連網：OpenCC 由 CDN 載入。若轉換引擎載入失敗（例如網路被擋或廣告阻擋器攔截），頁面會顯示提示。
 
 ### 方法一：直接開啟
 
@@ -113,6 +117,21 @@ php -S localhost:8000
 
 本站由 `master` 分支直接發布，推送後約 1 分鐘自動更新，不需要建置步驟。
 
+## 🧪 測試
+
+網站本身不需要安裝套件；只有執行測試時才需要 Node.js 20 以上：
+
+```bash
+npm ci
+npx playwright install
+npm test
+```
+
+- 以 [Playwright](https://playwright.dev) 在 Chromium、Firefox、WebKit 與模擬的手機上執行，不依賴外部網路
+- 只跑單一瀏覽器：`npm test -- --project=chromium`
+- 推送或開 PR 時，GitHub Actions 會自動執行（`.github/workflows/test.yml`）
+- 升級 OpenCC 時，`index.html` 的網址、`integrity` 與 CSP，以及 `package.json` 與 `tests/helpers.js` 的版本要一起更新，測試會檢查是否一致
+
 ## 📁 檔案結構
 
 ```
@@ -120,6 +139,10 @@ Traditional-Chinese-to-Simplified-Chinese/
 ├── index.html            # 主頁面
 ├── style.css             # 樣式表
 ├── script.js             # 轉換邏輯
+├── tests/                # 自動測試
+├── playwright.config.js  # 測試設定
+├── package.json          # 測試用套件（網站本身不需要）
+├── .github/workflows/    # CI 設定
 ├── README.md             # 說明文件
 ├── LICENSE               # MIT 授權條款
 ├── OPTIMIZATION.md       # v1.1 優化報告與實測效能數據
@@ -136,6 +159,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 
 ## 📝 版本紀錄
 
+- **v1.2.3** - 隱私與安全：改用內建字型、清除時一併刪除歷史、收緊 CSP、被嵌入時不顯示保存的內容
 - **v1.2.2** - 修正內容遺失與殘留、注音輸入在字數上限時出錯、快捷鍵衝突；長文改在面板內捲動、手機可復原清除；字型伺服器連不上時不再整頁空白，並改善啟動速度、無障礙與閒置耗電
 - **v1.2.1** - 結果保留換行、兩岸用詞轉換開關、清除可復原、引擎載入失敗提示、SRI 與 CSP、隱私改善
 - **v1.2.0** - 更多快捷鍵、歷史記錄、三級字數提示
@@ -152,7 +176,6 @@ Traditional-Chinese-to-Simplified-Chinese/
 
 - [OpenCC](https://github.com/BYVoid/OpenCC) - 優秀的開源中文轉換工具
 - [opencc-js](https://github.com/nk2028/opencc-js) - JavaScript 移植版本
-- [Google Fonts](https://fonts.google.com) - 思源黑體字型
 
 ## 🤝 貢獻
 

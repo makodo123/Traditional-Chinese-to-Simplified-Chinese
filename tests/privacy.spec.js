@@ -1,0 +1,88 @@
+const { test, expect, savedEntry, ENGINE_URL } = require('./helpers');
+
+const storedText = (page) => page.evaluate(() => Object.values(localStorage).join('\n'));
+
+test('除了轉換引擎，不向外部網站發出任何請求', async ({ app, page }) => {
+    await app.open();
+    // 涵蓋多種文字：網路字型會依出現的字分批下載，這裡確認不會發生
+    await app.input.fill('癌症化療 離婚訴訟 龘靐齉 かな 한글 😀');
+    await app.phraseLabel.click();
+    await app.convertBtn.click();
+    await app.copyBtn.click();
+    await app.clearBtn.click();
+    await app.undoBtn.click();
+    await page.waitForLoadState('networkidle');
+    expect(app.requests).toEqual([ENGINE_URL]);
+});
+
+test('清除或刪光文字後，本機不留下任何原文或結果', async ({ app, page }) => {
+    await app.open();
+    for (const remove of [() => app.clearBtn.click(), () => app.input.fill('')]) {
+        await app.input.fill('機密後面');
+        await app.convertBtn.click();
+        await app.copyBtn.click();
+        await expect.poll(() => app.history()).toEqual([['機密後面', '机密后面']]);
+        await remove();
+        await expect.poll(() => app.history()).toEqual([]);
+        expect(await storedText(page)).not.toMatch(/機密|机密/);
+    }
+});
+
+test('複製尚未完成就清除，內容不會再寫回歷史', async ({ app, page }) => {
+    await app.open();
+    await page.evaluate(() => {
+        navigator.clipboard.writeText = () => new Promise((r) => { window.__finishCopy = r; });
+    });
+    await app.input.fill('機密');
+    await app.copyBtn.click();
+    await app.clearBtn.click();
+    await page.evaluate(() => window.__finishCopy());
+    await expect(app.toast).toHaveText('✅ 已複製到剪貼簿');
+    expect(await storedText(page)).not.toContain('機密');
+});
+
+test('被其他頁面嵌入時，不顯示先前保存的內容', async ({ app, page }) => {
+    await app.openWithStorage(savedEntry('機密', '机密'));
+    await expect(app.input).toHaveValue('機密');
+    await page.goto('/style.css');
+    await page.evaluate(() => {
+        const frame = document.createElement('iframe');
+        frame.src = '/';
+        document.documentElement.append(frame);
+    });
+    const frame = page.frameLocator('iframe');
+    await frame.locator('#inputText').fill('後面');
+    await expect(frame.locator('#outputText')).toHaveText('后面'); // 仍可使用
+    await frame.locator('#inputText').evaluate(() => { location.reload(); });
+    await expect(frame.locator('#outputText')).toHaveText('轉換結果將顯示在這裡...');
+    await expect(frame.locator('#inputText')).toHaveValue('');
+});
+
+test('CSP 只允許指定的引擎檔案，不允許 CDN 上的其他套件', async ({ app, page }) => {
+    await app.open();
+    const load = (url) => page.evaluate((src) => new Promise((resolve) => {
+        document.addEventListener('securitypolicyviolation', (e) => resolve(`blocked: ${e.effectiveDirective}`));
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve('loaded');
+        document.body.append(script);
+    }), url);
+    expect(await load('https://cdn.jsdelivr.net/npm/is-odd@3.0.1/index.js')).toMatch(/^blocked: script-src/);
+});
+
+test('CSP 阻擋行內腳本與對外連線', async ({ app, page }) => {
+    await app.open();
+    const result = await page.evaluate(async () => {
+        const script = document.createElement('script');
+        script.textContent = 'window.__inline = true';
+        document.body.append(script);
+        const violation = new Promise((resolve) => {
+            document.addEventListener('securitypolicyviolation', (e) => {
+                if (e.effectiveDirective === 'connect-src') resolve(true);
+            });
+        });
+        fetch('https://example.com/').catch(() => {});
+        return { inline: !!window.__inline, blocked: await violation };
+    });
+    expect(result).toEqual({ inline: false, blocked: true });
+});

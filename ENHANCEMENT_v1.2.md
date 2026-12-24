@@ -76,7 +76,7 @@ window.TtoS.clearHistory()  // 清除歷史
 #### 隱私保護
 - 僅儲存本地瀏覽器（localStorage）
 - 不上傳任何資料
-- 使用者可隨時清除
+- 使用者可隨時清除（v1.2.3 起，按「清除」或刪光文字時一併刪除歷史）
 
 ---
 
@@ -169,7 +169,7 @@ background: linear-gradient(135deg,
 ### 全域物件
 ```javascript
 window.TtoS = {
-  version: '1.2.2',
+  version: '1.2.3',
   getHistory(),      // 獲取轉換歷史
   clearHistory(),    // 清除歷史記錄
   shortcuts          // 快捷鍵配置
@@ -185,7 +185,7 @@ console.log(window.TtoS.getHistory());
 window.TtoS.clearHistory();
 
 // 查看版本
-console.log(window.TtoS.version); // "1.2.2"
+console.log(window.TtoS.version); // "1.2.3"
 ```
 
 ---
