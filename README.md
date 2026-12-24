@@ -4,7 +4,7 @@
 
 [![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.2.1-informational)
+![Version](https://img.shields.io/badge/version-1.2.2-informational)
 
 ## 🎯 線上體驗
 
@@ -15,7 +15,7 @@
 - 🚀 **即時轉換** - 邊輸入邊轉換，不必按按鈕
 - 🔁 **兩岸用詞轉換（可選）** - 一鍵切換「只轉字形」或「連同慣用詞一起轉」（軟體 → 软件）
 - 📋 **一鍵複製** - 快速複製轉換結果到剪貼簿
-- ↩️ **清除可復原** - 不小心清空了？按 `Ctrl/⌘ + Z` 立即找回
+- ↩️ **清除可復原** - 不小心清空了？按提示中的 **復原** 按鈕或 `Ctrl/⌘ + Z` 立即找回
 - 💾 **自動保存** - 重新開啟頁面時，自動恢復 24 小時內的上次內容
 - 🔒 **隱私保護** - 所有轉換都在瀏覽器本地完成，文字不會上傳
 - 📱 **響應式設計** - 支援桌面與行動裝置
@@ -48,7 +48,7 @@
 
 ## ⌨️ 鍵盤快捷鍵
 
-Mac 請將 `Ctrl` 換成 `⌘`。
+Mac 請將 `Ctrl` 換成 `⌘`（`Ctrl + K` 在 Mac 上保留系統原本的「刪到行尾」功能）。
 
 | 快捷鍵 | 功能 |
 |--------|------|
@@ -63,16 +63,17 @@ Mac 請將 `Ctrl` 換成 `⌘`。
 
 ## 📏 字數限制
 
-- 單次最多 **10,000 字**，超過 5,000 字時字數變黃、超過 8,000 字時變橙並提示
+- 單次最多 **10,000 字**，超過 5,000 字時字數變黃、超過 8,000 字時變橙並提示、達到上限時變紅
+- 換行與標點都計入字數；emoji 與部分罕用字會算 2 字以上
 - 貼上超過上限的文字時，會自動截斷並告知有多少字未加入
 
 ## 🔒 隱私與安全
 
 - **文字不會上傳**：轉換完全在瀏覽器內進行，沒有後端伺服器
 - **本機保存**：上次的輸入與結果會存在瀏覽器的 localStorage，方便重新開啟時恢復；
-  按「清除」即刪除，超過 24 小時也會自動刪除
-- **歷史記錄**：只在「複製」或「手動轉換」時記錄最近 10 筆（各保留前 100 字），超過 24 小時自動刪除；
-  可在瀏覽器主控台執行 `TtoS.clearHistory()` 立即清除
+  按「清除」或把文字刪光即刪除；超過 24 小時的內容會在下次開啟頁面時自動刪除
+- **歷史記錄**：只在「複製」或「手動轉換」時記錄最近 10 筆（各保留前 100 字），按「清除」不會刪除。
+  超過 24 小時的記錄會在下次開啟頁面時自動刪除，也可在瀏覽器主控台執行 `TtoS.clearHistory()` 立即清除
 - **防竄改**：從 CDN 載入的 OpenCC 加上 [SRI 完整性驗證](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity)，
   檔案被竄改時瀏覽器會拒絕執行；頁面另設有 Content Security Policy
 - 外部資源只有 jsDelivr（OpenCC）與 Google Fonts（字型），兩者都不會收到你輸入的文字
@@ -121,7 +122,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 ├── script.js             # 轉換邏輯
 ├── README.md             # 說明文件
 ├── LICENSE               # MIT 授權條款
-├── OPTIMIZATION.md       # v1.1 優化報告與實測性能數據
+├── OPTIMIZATION.md       # v1.1 優化報告與實測效能數據
 └── ENHANCEMENT_v1.2.md   # v1.2 增強功能說明
 ```
 
@@ -135,6 +136,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 
 ## 📝 版本紀錄
 
+- **v1.2.2** - 修正內容遺失與殘留、注音輸入在字數上限時出錯、快捷鍵衝突；長文改在面板內捲動、手機可復原清除，並改善無障礙與閒置耗電
 - **v1.2.1** - 結果保留換行、兩岸用詞轉換開關、清除可復原、引擎載入失敗提示、SRI 與 CSP、隱私改善
 - **v1.2.0** - 更多快捷鍵、歷史記錄、三級字數提示
 - **v1.1.0** - 快捷鍵、自動保存、字數限制、非同步載入轉換引擎
@@ -158,7 +160,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 
 ## 📧 聯絡
 
-如有問題或建議，歡迎透過 [GitHub Issues](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/issues) 反饋。
+如有問題或建議，歡迎透過 [GitHub Issues](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/issues) 回報。
 
 ---
 

@@ -1,5 +1,5 @@
 /* ========================================
-   繁簡轉換器 — Script (增強版 v1.2)
+   繁簡轉換器 — Script
    ======================================== */
 
 (function () {
@@ -16,7 +16,8 @@
     const toast = document.getElementById('toast');
     const phraseToggle = document.getElementById('phraseToggle');
 
-    const PLACEHOLDER_HTML = '<span class="placeholder-text">轉換結果將顯示在這裡...</span>';
+    const PLACEHOLDER_TEXT = '轉換結果將顯示在這裡...';
+    const ENGINE_ERROR_TEXT = '❌ 轉換引擎載入失敗，請檢查網路連線（或廣告阻擋器）後重新整理頁面。';
     const IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
     const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
     const IS_TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
@@ -93,12 +94,18 @@
     function failEngine() {
         if (engineFailed || isConverterReady) return;
         engineFailed = true;
-        if (inputText.value.trim()) showEngineError();
+        // 已還原的上次結果仍然有效，不要用錯誤訊息蓋掉
+        if (inputText.value.trim() && !hasOutput()) showPlaceholder(ENGINE_ERROR_TEXT, true);
         showToast('❌ 轉換引擎載入失敗，請檢查網路後重新整理', false, 5000);
     }
 
-    function showEngineError() {
-        outputText.innerHTML = '<span class="placeholder-text">❌ 轉換引擎載入失敗，請檢查網路連線（或廣告阻擋器）後重新整理頁面。</span>';
+    // 在結果區顯示提示文字（不是轉換結果，不可被複製）
+    function showPlaceholder(message, isError = false) {
+        const span = document.createElement('span');
+        span.className = isError ? 'placeholder-text is-error' : 'placeholder-text';
+        span.lang = 'zh-Hant';
+        span.textContent = message;
+        outputText.replaceChildren(span);
         outputCount.textContent = '0 字';
     }
 
@@ -108,24 +115,23 @@
     // 回傳 true 表示確實產生了轉換結果
     function convert() {
         clearTimeout(debounceTimer);
+        debounceTimer = null;
         const raw = inputText.value;
         inputCount.textContent = `${raw.length} 字`;
         updateCharCountDisplay(raw.length);
 
         if (!raw.trim()) {
-            outputText.innerHTML = PLACEHOLDER_HTML;
-            outputCount.textContent = '0 字';
+            showPlaceholder(PLACEHOLDER_TEXT);
+            // 手動刪光文字等同清除：保存的內容也要刪除，否則重新開啟時又會出現
+            removeSaved();
             return false;
         }
 
-        if (engineFailed) {
-            showEngineError();
-            return false;
-        }
-
-        if (!isConverterReady) {
-            outputText.innerHTML = '<span class="placeholder-text">⏳ 載入轉換引擎中...</span>';
-            outputCount.textContent = '0 字';
+        if (engineFailed || !isConverterReady) {
+            if (engineFailed) showPlaceholder(ENGINE_ERROR_TEXT, true);
+            else showPlaceholder('⏳ 載入轉換引擎中...');
+            // 還不能轉換也要先保存原文，使用者依提示重新整理後才不會遺失
+            saveToLocalStorage(raw, '');
             return false;
         }
 
@@ -133,10 +139,12 @@
             const result = converter(raw);
             outputText.textContent = result;
             outputCount.textContent = `${result.length} 字`;
+            syncOutputScroll();
             saveToLocalStorage(raw, result);
             return true;
         } catch (error) {
             console.error('Conversion error:', error);
+            showPlaceholder('❌ 轉換失敗，請重試', true); // 不留下與輸入不符的舊結果
             showToast('❌ 轉換失敗，請重試');
             return false;
         }
@@ -146,6 +154,14 @@
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(convert, 80);
     }
+
+    // 讓結果區跟著輸入區捲動，輸入長文時才看得到對應的結果
+    function syncOutputScroll() {
+        const range = inputText.scrollHeight - inputText.clientHeight;
+        const ratio = range > 0 ? inputText.scrollTop / range : 0;
+        outputText.scrollTop = ratio * (outputText.scrollHeight - outputText.clientHeight);
+    }
+    inputText.addEventListener('scroll', syncOutputScroll, { passive: true });
 
     // 使用者主動要求轉換（按鈕 / 快捷鍵）
     function explicitConvert() {
@@ -177,7 +193,7 @@
             { keys: `${MOD_KEY}+K`, desc: '清除全部（可用 ' + MOD_KEY + '+Z 復原）' },
             { keys: 'Esc', desc: '清除全部（游標在輸入框時）' },
             { keys: `${MOD_KEY}+C`, desc: '複製全部結果（焦點在結果區且未選取文字時）' },
-            { keys: `${MOD_KEY}+/`, desc: '顯示快捷鍵幫助' }
+            { keys: `${MOD_KEY}+/`, desc: '顯示快捷鍵說明' }
         ]
     };
 
@@ -186,7 +202,11 @@
         // 中文輸入法選字中（例如按 Esc 取消選字）不可觸發任何快捷鍵
         if (e.isComposing || e.keyCode === 229) return;
 
-        const mod = e.ctrlKey || e.metaKey;
+        // 排除 Alt：部分鍵盤的 AltGr 會回報成 Ctrl+Alt
+        const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+        // 會與系統或瀏覽器按鍵衝突的組合只認平台主修飾鍵，且不含 Shift。
+        // 例如 Mac 的 Ctrl+K 是「刪到行尾」、Ctrl+Shift+C / K 是開發者工具
+        const strictMod = (IS_MAC ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey;
         const key = (e.key || '').toLowerCase();
 
         // Ctrl+Enter / Cmd+Enter: Convert
@@ -198,7 +218,7 @@
         }
 
         // Ctrl+K / Cmd+K: Clear
-        if (mod && key === 'k') {
+        if (strictMod && key === 'k') {
             e.preventDefault();
             clearAll();
             trackShortcut('clear');
@@ -206,7 +226,7 @@
         }
 
         // Ctrl+Z / Cmd+Z：在剛清除後復原
-        if (mod && key === 'z' && !e.shiftKey && lastCleared !== null && inputText.value === '') {
+        if (strictMod && key === 'z' && lastCleared !== null && inputText.value === '') {
             e.preventDefault();
             undoClear();
             return;
@@ -214,7 +234,7 @@
 
         // Ctrl+C 且焦點在結果區、沒有選取文字時：複製全部
         // （有選取時保留瀏覽器原生行為，只複製選取的部分）
-        if (mod && key === 'c' && document.activeElement === outputText) {
+        if (strictMod && key === 'c' && document.activeElement === outputText) {
             const sel = window.getSelection();
             if (!sel || sel.isCollapsed || !sel.toString()) {
                 e.preventDefault();
@@ -257,16 +277,37 @@
     const MAX_HISTORY = 10;
     const RETENTION_MS = 86400000; // 24 小時後自動刪除，不只是「不恢復」
 
+    // 內容沒變就沿用原本的時間：還原後的自動重新轉換不應讓 24 小時期限重新起算
+    let savedInput = null;
+    let savedAt = 0;
+
     function saveToLocalStorage(input, output) {
+        if (input !== savedInput) {
+            savedInput = input;
+            savedAt = Date.now();
+        }
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                input,
-                output,
-                timestamp: Date.now()
-            }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ input, output, timestamp: savedAt }));
         } catch (e) {
             console.warn('LocalStorage save failed:', e);
         }
+    }
+
+    function removeSaved() {
+        savedInput = null;
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+    }
+
+    // 時間在未來（系統時鐘被調過）超過期限也視為過期，否則會一直留著；NaN 同樣視為過期
+    function isFresh(timestamp) {
+        return Math.abs(Date.now() - timestamp) < RETENTION_MS;
+    }
+
+    // 依 UTF-16 長度截斷，但不把 emoji 等代理對切成半個（會變成亂碼）
+    function clip(text, max) {
+        if (text.length <= max) return text;
+        const last = text.charCodeAt(max - 1);
+        return text.slice(0, last >= 0xD800 && last <= 0xDBFF ? max - 1 : max);
     }
 
     function formatAge(ms) {
@@ -281,29 +322,37 @@
             const saved = localStorage.getItem(STORAGE_KEY);
             if (!saved) return;
             const data = JSON.parse(saved);
-            const age = Date.now() - (data.timestamp || 0);
 
-            // 過期資料直接刪除，避免敏感文字無限期留在瀏覽器
-            if (!(age < RETENTION_MS)) {
-                localStorage.removeItem(STORAGE_KEY);
+            // 過期或格式不符的資料直接刪除，避免敏感文字無限期留在瀏覽器
+            if (!data || typeof data.input !== 'string' || !data.input || !isFresh(data.timestamp)) {
+                removeSaved();
                 return;
             }
             // 使用者已經開始輸入（或瀏覽器自動回填），不要覆蓋
             if (inputText.value) return;
 
-            inputText.value = data.input || '';
-            if (data.output) {
+            savedInput = data.input;
+            savedAt = data.timestamp;
+            inputText.value = data.input;
+            if (typeof data.output === 'string' && data.output) {
                 outputText.textContent = data.output;
                 outputCount.textContent = `${data.output.length} 字`;
             }
             inputCount.textContent = `${inputText.value.length} 字`;
             updateCharCountDisplay(inputText.value.length);
 
-            const ageText = formatAge(age);
+            const ageText = formatAge(Date.now() - data.timestamp);
             showToast(ageText === '剛剛' ? '♻️ 已恢復上次的內容' : `♻️ 已恢復 ${ageText}的內容`);
         } catch (e) {
             console.warn('LocalStorage load failed:', e);
+            removeSaved(); // 損毀的資料無法還原，留著只會每次都失敗
         }
+    }
+
+    // 內容不是由使用者輸入而來時（還原保存、瀏覽器自動回填表單），讓結果與字數跟上
+    function syncRestoredInput() {
+        phraseToggle.checked = phraseMode;
+        if (inputText.value && (isConverterReady || !hasOutput())) convert();
     }
 
     // 只在「使用了結果」時記錄（複製、按鈕或快捷鍵轉換），不再記錄打字過程中的每個中間狀態
@@ -312,8 +361,8 @@
         try {
             let history = getHistory();
             const entry = {
-                input: input.substring(0, 100), // First 100 chars only
-                output: output.substring(0, 100),
+                input: clip(input, 100), // First 100 chars only
+                output: clip(output, 100),
                 timestamp: Date.now(),
                 inputLength: input.length,
                 outputLength: output.length
@@ -336,7 +385,7 @@
         try {
             const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
             if (!Array.isArray(history)) return [];
-            const fresh = history.filter(h => h && Date.now() - h.timestamp < RETENTION_MS);
+            const fresh = history.filter(h => h && isFresh(h.timestamp));
             if (fresh.length !== history.length) {
                 if (fresh.length) localStorage.setItem(HISTORY_KEY, JSON.stringify(fresh));
                 else localStorage.removeItem(HISTORY_KEY);
@@ -352,9 +401,9 @@
         showToast('🗑️ 歷史記錄已清除');
     }
 
-    // ── 優化3: 智能字數限制與警告 ───────────
+    // ── 優化3: 智慧字數限制與警告 ───────────
     const CHAR_LIMITS = {
-        warning: 8000,   // 警告閾值
+        warning: 8000,   // 警告門檻
         max: 10000,      // 最大限制
         optimal: 5000    // 建議範圍
     };
@@ -379,44 +428,59 @@
         }
     });
 
-    inputText.addEventListener('input', function () {
-        lastCleared = null; // 使用者已開始新的輸入，清除的內容不再可復原
-
-        // Hard limit（maxlength 之外的保險）
-        if (this.value.length > CHAR_LIMITS.max) {
-            this.value = this.value.substring(0, CHAR_LIMITS.max);
+    // 已滿時瀏覽器會直接擋下輸入且不觸發 input 事件：告知使用者為什麼打不進去
+    inputText.addEventListener('beforeinput', (e) => {
+        if (e.isComposing || !/^insert(Text|LineBreak|FromDrop)$/.test(e.inputType)) return;
+        const selected = inputText.selectionEnd - inputText.selectionStart;
+        if (inputText.value.length - selected >= CHAR_LIMITS.max) {
+            showToast(`🛑 已達字數上限 ${CHAR_LIMITS.max} 字`);
         }
-        const len = this.value.length;
+    });
+
+    function handleInput(e) {
+        if (lastCleared !== null) {
+            lastCleared = null; // 使用者已開始新的輸入，清除的內容不再可復原
+            hideToast();
+        }
+
+        // Hard limit（maxlength 之外的保險）。輸入法組字中不可改寫內容，
+        // 否則會把注音符號留在文章裡、選好的字反而消失；等組字結束再檢查
+        if (!e.isComposing && inputText.value.length > CHAR_LIMITS.max) {
+            inputText.value = clip(inputText.value, CHAR_LIMITS.max);
+        }
+        const len = inputText.value.length;
 
         updateCharCountDisplay(len);
 
         if (pasteNoticePending) {
             // 截斷提示由 paste 處理器顯示
+        } else if (e.isComposing) {
+            // 組字中的長度只是暫時的，不提示
         } else if (len >= CHAR_LIMITS.max) {
             showToast(`🛑 已達字數上限 ${CHAR_LIMITS.max} 字`);
             limitWarningShown = true;
-        } else if (len >= CHAR_LIMITS.warning && !limitWarningShown) {
+        } else if (len > CHAR_LIMITS.warning && !limitWarningShown) {
             // Warning at 80%
             showToast(`⚠️ 字數接近上限 (${len}/${CHAR_LIMITS.max})`, false, 3000);
             limitWarningShown = true;
         }
 
         // Reset warning flag when below threshold
-        if (len < CHAR_LIMITS.warning) {
+        if (len <= CHAR_LIMITS.warning) {
             limitWarningShown = false;
         }
 
         debouncedConvert();
-    });
+    }
+
+    inputText.addEventListener('input', handleInput);
+    inputText.addEventListener('compositionend', handleInput);
 
     function updateCharCountDisplay(len) {
-        if (len > CHAR_LIMITS.warning) {
-            inputCount.style.color = '#f59e0b'; // Orange
-        } else if (len > CHAR_LIMITS.optimal) {
-            inputCount.style.color = '#fbbf24'; // Yellow
-        } else {
-            inputCount.style.color = ''; // Default
-        }
+        const { max, warning, optimal } = CHAR_LIMITS;
+        inputCount.classList.toggle('limit', len >= max);                      // 紅
+        inputCount.classList.toggle('danger', len > warning && len < max);     // 橙
+        inputCount.classList.toggle('warning', len > optimal && len <= warning); // 黃
     }
 
     // ── Clear（可復原）────────────────────────
@@ -424,19 +488,15 @@
 
     function clearAll() {
         const previous = inputText.value;
-        clearTimeout(debounceTimer);
         inputText.value = '';
-        outputText.innerHTML = PLACEHOLDER_HTML;
-        inputCount.textContent = '0 字';
-        outputCount.textContent = '0 字';
-        inputCount.style.color = '';
         limitWarningShown = false;
-        inputText.focus();
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+        convert(); // 重設結果與字數，並刪除保存的內容
+        focusInput();
 
         if (previous) {
             lastCleared = previous;
-            showToast(IS_TOUCH ? '🧹 已清除' : `🧹 已清除 · 按 ${MOD_KEY}+Z 可復原`, false, 4000);
+            showToast(IS_TOUCH ? '🧹 已清除' : `🧹 已清除 · 按 ${MOD_KEY}+Z 可復原`, false, 6000,
+                { label: '復原', onClick: undoClear });
         }
     }
 
@@ -444,9 +504,14 @@
         if (lastCleared === null) return;
         inputText.value = lastCleared;
         lastCleared = null;
-        inputText.focus();
+        focusInput();
         convert();
         showToast('↩️ 已復原');
+    }
+
+    // 觸控裝置上聚焦會彈出螢幕鍵盤，遮住底部的「復原」按鈕
+    function focusInput() {
+        if (!IS_TOUCH) inputText.focus();
     }
 
     // ── Events ──────────────────────────────
@@ -461,8 +526,10 @@
     // ── Copy to clipboard ───────────────────
     copyBtn.addEventListener('click', async () => {
         // 若輸入後還在 debounce 中，先完成轉換，避免複製到舊結果
-        if (isConverterReady && inputText.value.trim()) convert();
+        if (inputText.value.trim() && (isConverterReady || debounceTimer)) convert();
 
+        // 先記下原文：等待剪貼簿期間使用者可能已修改輸入
+        const source = inputText.value;
         const text = outputText.textContent;
         if (!text || !hasOutput()) {
             showToast('⚠️ 沒有可複製的內容');
@@ -480,7 +547,7 @@
         if (ok) {
             showToast('✅ 已複製到剪貼簿', true);
             setCopiedState(true);
-            addToHistory(inputText.value, text);
+            addToHistory(source, text);
             trackEvent('copy', { length: text.length });
         } else {
             showToast('❌ 複製失敗，請手動選取複製');
@@ -524,14 +591,26 @@
     // ── Toast notification ──────────────────
     let toastTimer = null;
 
-    function showToast(msg, success, duration = 2200) {
+    function hideToast() {
+        clearTimeout(toastTimer);
+        toast.classList.remove('show');
+    }
+
+    // action（選填）：{ label, onClick }，在提示中加上一個按鈕
+    function showToast(msg, success, duration = 2200, action = null) {
         clearTimeout(toastTimer);
         toast.textContent = msg;
+        if (action) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'toast-action';
+            btn.textContent = action.label;
+            btn.addEventListener('click', action.onClick);
+            toast.appendChild(btn);
+        }
         toast.classList.toggle('success', !!success);
         toast.classList.add('show');
-        toastTimer = setTimeout(() => {
-            toast.classList.remove('show');
-        }, duration);
+        toastTimer = setTimeout(hideToast, duration);
     }
 
     // ── 兩岸用詞轉換開關 ─────────────────────
@@ -547,7 +626,7 @@
                 showToast('❌ 切換失敗，請重新整理頁面');
                 return;
             }
-            convert();
+            if (inputText.value) convert();
         }
         showToast(phraseMode
             ? '🔁 已開啟兩岸用詞轉換：軟體→软件、網路→网络（可能改變原意，請校對）'
@@ -570,6 +649,7 @@
 
     function init() {
         loadFromLocalStorage();
+        syncRestoredInput();
         const historyCount = getHistory().length; // 也會順便清除過期的歷史記錄
         trackEvent('page_load', { historyCount });
 
@@ -593,9 +673,12 @@
         init();
     }
 
+    // 按「上一頁」返回時，瀏覽器可能在 init 之後才回填表單
+    window.addEventListener('pageshow', syncRestoredInput);
+
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.2.1',
+        version: '1.2.2',
         getHistory,
         clearHistory,
         shortcuts
