@@ -48,7 +48,8 @@ test('清除超過 1 分鐘後，無法再用復原找回', async ({ app, page }
 });
 
 test('過期的內容不會因為按上一頁而又出現', async ({ app, page }) => {
-    // 以 cookie 調整時間：頁面從瀏覽器快取恢復（WebKit）時也會生效
+    // 以 cookie 調整時間，讓從瀏覽器快取恢復的頁面（WebKit）也讀得到。
+    // 必須由頁面設定：WebKit 恢復的頁面讀不到 context.addCookies 設定的值
     await page.addInitScript(() => {
         const now = Date.now.bind(Date);
         Date.now = () => now() + Number((document.cookie.match(/skew=(\d+)/) || [])[1] || 0);
@@ -57,8 +58,9 @@ test('過期的內容不會因為按上一頁而又出現', async ({ app, page }
     await app.input.fill('機密');
     await expect.poll(async () => (await app.saved())?.input).toBe('機密');
     await page.goto('/style.css');
-    await page.context().addCookies([{ name: 'skew', value: '90000000', url: page.url() }]); // 25 小時後
+    await page.evaluate(() => { document.cookie = 'skew=90000000; path=/'; }); // 25 小時後
     await page.goBack();
+    expect(await page.evaluate(() => document.cookie), '時間必須已調整').toContain('skew=90000000');
     await expect(app.input).toHaveValue('');
     await expect.poll(() => app.saved()).toBeNull();
 });
