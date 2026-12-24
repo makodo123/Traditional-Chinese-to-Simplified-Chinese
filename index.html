@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js; style-src 'self'; font-src 'none'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+        content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/t2cn.js; style-src 'self'; font-src 'none'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>繁簡轉換器 | 繁體中文轉簡體中文</title>
     <meta name="description" content="免費線上繁體中文轉換簡體中文工具，一鍵複製，支援手機與電腦。">
@@ -140,8 +140,8 @@
 
     <!-- OpenCC 轉換引擎：async 讓瀏覽器提早下載且不阻塞畫面；integrity（SRI）確保 CDN 檔案未被竄改。
          升級版本時，要一併更新 integrity 與上方 CSP 的 script-src 網址 -->
-    <script id="openccScript" src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/t2cn.js"
-        integrity="sha384-gR1xgsvr8zXZNq45n4hFrHZ0spXyiQUaxWJAs87khN0iyoH44EzuRkWi0TzlU5Q1"
+    <script id="openccScript" src="https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/t2cn.js"
+        integrity="sha384-IugpbZh+VOI7q1jpBvi6c8LInvRkG/8ejRGi86/0krPeP0twlulCOqtKYBzt97MX"
         crossorigin="anonymous" async></script>
     <script src="script.js"></script>
 </body>

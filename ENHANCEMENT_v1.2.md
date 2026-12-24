@@ -169,7 +169,7 @@ background: linear-gradient(135deg,
 ### 全域物件
 ```javascript
 window.TtoS = {
-  version: '1.2.3',
+  version: '1.2.4',
   getHistory(),      // 獲取轉換歷史
   clearHistory(),    // 清除歷史記錄
   shortcuts          // 快捷鍵配置
@@ -185,7 +185,7 @@ console.log(window.TtoS.getHistory());
 window.TtoS.clearHistory();
 
 // 查看版本
-console.log(window.TtoS.version); // "1.2.3"
+console.log(window.TtoS.version); // "1.2.4"
 ```
 
 ---
