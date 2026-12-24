@@ -51,9 +51,26 @@
         return dict.split('|').filter((entry) => !EXCLUDED_PHRASES.has(entry)).join('|');
     }
 
+    // OpenCC 1.4 解析連續的表意文字描述符（⿰⿱⿲ 等，U+2FF0–2FFF）時，運算量呈指數成長，
+    // 約 60 個就會讓頁面卡死。這類符號很多時分段轉換，讓每段的數量有上限；一般文字不受影響
+    const MAX_IDC_PER_CALL = 16;
+
+    function limitIdc(convert) {
+        return (text) => {
+            const parts = text.split(/(?=[\u2FF0-\u2FFF])/); // 每段最多含一個描述符
+            if (parts.length <= MAX_IDC_PER_CALL) return convert(text);
+            let result = '';
+            for (let i = 0; i < parts.length; i += MAX_IDC_PER_CALL) {
+                result += convert(parts.slice(i, i + MAX_IDC_PER_CALL).join(''));
+            }
+            return result;
+        };
+    }
+
     function createConverter(from) {
-        if (from !== 'twp') return OpenCC.Converter({ from, to: 'cn' });
-        return OpenCC.ConverterFactory(withoutExcluded(OpenCC.Locale.from.twp), OpenCC.Locale.to.cn);
+        return limitIdc(from === 'twp'
+            ? OpenCC.ConverterFactory(withoutExcluded(OpenCC.Locale.from.twp), OpenCC.Locale.to.cn)
+            : OpenCC.Converter({ from, to: 'cn' }));
     }
 
     const converterCache = {};
@@ -469,7 +486,7 @@
 
     function handleInput(e) {
         if (lastCleared !== null) {
-            lastCleared = null; // 使用者已開始新的輸入，清除的內容不再可復原
+            forgetCleared(); // 使用者已開始新的輸入，清除的內容不再可復原
             hideToast();
         }
 
@@ -514,7 +531,14 @@
     }
 
     // ── Clear（可復原）────────────────────────
+    const UNDO_MS = 60000; // 逾時後不再保留已清除的文字，避免在共用電腦上被他人找回
     let lastCleared = null;
+    let undoTimer = null;
+
+    function forgetCleared() {
+        clearTimeout(undoTimer);
+        lastCleared = null;
+    }
 
     function clearAll() {
         const previous = inputText.value;
@@ -524,7 +548,9 @@
         focusInput();
 
         if (previous) {
+            forgetCleared();
             lastCleared = previous;
+            undoTimer = setTimeout(forgetCleared, UNDO_MS);
             showToast(IS_TOUCH ? '🧹 已清除' : `🧹 已清除 · 按 ${MOD_KEY}+Z 可復原`, false, 6000,
                 { label: '復原', onClick: undoClear });
         }
@@ -533,7 +559,7 @@
     function undoClear() {
         if (lastCleared === null) return;
         inputText.value = lastCleared;
-        lastCleared = null;
+        forgetCleared();
         focusInput();
         convert();
         showToast('↩️ 已復原');
@@ -716,17 +742,26 @@
         init();
     }
 
-    // 按「上一頁」返回時，瀏覽器可能在 init 之後才回填表單
-    window.addEventListener('pageshow', syncRestoredInput);
+    // 按「上一頁」返回時，瀏覽器可能重新載入並回填表單，也可能直接從快取恢復整個頁面
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) {
+            syncRestoredInput();
+        } else if (savedInput !== null && !isFresh(savedAt)) {
+            // 從快取恢復時畫面與狀態都還在，不必重新轉換或保存，但過期的內容要清掉
+            inputText.value = '';
+            convert();
+        }
+    });
 
     // 離開頁面時，把還在等待（debounce）的最後一次變更存好或刪除
     window.addEventListener('pagehide', () => {
         if (debounceTimer) convert();
+        forgetCleared();
     });
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.3.0',
+        version: '1.3.1',
         getHistory,
         clearHistory,
         shortcuts

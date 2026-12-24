@@ -28,6 +28,49 @@ test('清除或刪光文字後，本機不留下任何原文或結果', async ({
     }
 });
 
+test('清除超過 1 分鐘後，無法再用復原找回', async ({ app, page }) => {
+    await page.clock.install();
+    await app.open();
+    const clear = async () => {
+        await app.input.fill('機密');
+        await expect(app.output).toHaveText('机密');
+        await app.clearBtn.click();
+    };
+    await clear();
+    await page.clock.fastForward(50000);
+    await page.keyboard.press('Control+z');
+    await expect(app.input).toHaveValue('機密'); // 1 分鐘內仍可復原
+    await clear();
+    await page.clock.fastForward(61000);
+    await page.keyboard.press('Control+z');
+    await app.settle();
+    await expect(app.input).toHaveValue('');
+});
+
+test('過期的內容不會因為按上一頁而又出現', async ({ app, page }) => {
+    // 以 cookie 調整時間，讓從瀏覽器快取恢復的頁面（WebKit）也讀得到。
+    // 必須由頁面設定：WebKit 恢復的頁面讀不到 context.addCookies 設定的值
+    await page.addInitScript(() => {
+        const now = Date.now.bind(Date);
+        Date.now = () => now() + Number((document.cookie.match(/skew=(\d+)/) || [])[1] || 0);
+    });
+    await app.open();
+    await app.input.fill('機密');
+    await expect.poll(async () => (await app.saved())?.input).toBe('機密');
+    await page.goto('/style.css');
+    await page.evaluate(() => { document.cookie = 'skew=90000000; path=/'; }); // 25 小時後
+    await page.goBack();
+    expect(await page.evaluate(() => document.cookie), '時間必須已調整').toContain('skew=90000000');
+    await expect(app.input).toHaveValue('');
+    await expect.poll(() => app.saved()).toBeNull();
+});
+
+test('不讓瀏覽器翻譯或雲端寫作建議處理內容', async ({ app }) => {
+    await app.open();
+    await expect(app.input).toHaveAttribute('writingsuggestions', 'false');
+    for (const area of [app.input, app.output]) await expect(area).toHaveAttribute('translate', 'no');
+});
+
 test('複製尚未完成就清除，內容不會再寫回歷史', async ({ app, page }) => {
     await app.open();
     await page.evaluate(() => {

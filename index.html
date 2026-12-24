@@ -67,7 +67,11 @@
                             </button>
                         </div>
                     </div>
-                    <textarea id="inputText" aria-labelledby="inputLabel" placeholder="在此輸入或貼上繁體中文文字..." spellcheck="false" maxlength="10000"></textarea>
+                    <!-- autocomplete：避免瀏覽器自行回填已刪除或過期的文字（還原由 script.js 負責）。
+                         WebKit 只認所屬表單的設定，因此另外關聯一個不會送出的空表單
+                         writingsuggestions / translate：避免瀏覽器把內容送到雲端的寫作建議或翻譯服務 -->
+                    <form id="noRefill" autocomplete="off" hidden></form>
+                    <textarea id="inputText" form="noRefill" autocomplete="off" writingsuggestions="false" translate="no" aria-labelledby="inputLabel" placeholder="在此輸入或貼上繁體中文文字..." spellcheck="false" maxlength="10000"></textarea>
                     <div class="panel-footer">
                         <span id="inputCount" class="char-count">0 字</span>
                         <span class="char-limit">/ 10,000</span>
@@ -107,7 +111,7 @@
                         </div>
                     </div>
                     <!-- 結果區會保留空白（pre-wrap），標籤之間不可換行或縮排 -->
-                    <div id="outputText" class="output-area" tabindex="0" lang="zh-Hans" role="region" aria-labelledby="outputLabel"><span class="placeholder-text" lang="zh-Hant">轉換結果將顯示在這裡...</span></div>
+                    <div id="outputText" translate="no" class="output-area" tabindex="0" lang="zh-Hans" role="region" aria-labelledby="outputLabel"><span class="placeholder-text" lang="zh-Hant">轉換結果將顯示在這裡...</span></div>
                     <div class="panel-footer panel-footer-split">
                         <span id="outputCount" class="char-count">0 字</span>
                         <label class="phrase-toggle"
