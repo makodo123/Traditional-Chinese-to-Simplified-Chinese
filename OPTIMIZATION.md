@@ -128,8 +128,8 @@ TtoS/
 ## 🔧 技術債務
 
 - [ ] 考慮使用 Web Worker 進行大文本轉換
-- [ ] 新增單元測試
-- [ ] 設置 CI/CD 自動部署
+- [x] 新增自動測試（Playwright，Chromium／Firefox／WebKit）
+- [x] 設定 CI（推送與 PR 時自動測試；部署仍由 GitHub Pages 處理）
 - [ ] 考慮使用 Service Worker 快取資源
 
 ## 📝 變更日誌

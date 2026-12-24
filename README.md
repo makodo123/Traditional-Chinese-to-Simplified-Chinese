@@ -3,6 +3,7 @@
 一個簡潔、美觀、高效的線上繁體中文轉簡體中文工具。
 
 [![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
+[![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Version](https://img.shields.io/badge/version-1.2.2-informational)
 
@@ -113,6 +114,21 @@ php -S localhost:8000
 
 本站由 `master` 分支直接發布，推送後約 1 分鐘自動更新，不需要建置步驟。
 
+## 🧪 測試
+
+網站本身不需要安裝套件；只有執行測試時才需要 Node.js 20 以上：
+
+```bash
+npm ci
+npx playwright install
+npm test
+```
+
+- 以 [Playwright](https://playwright.dev) 在 Chromium、Firefox、WebKit 與模擬的手機上執行，不依賴外部網路
+- 只跑單一瀏覽器：`npm test -- --project=chromium`
+- 推送或開 PR 時，GitHub Actions 會自動執行（`.github/workflows/test.yml`）
+- 升級 OpenCC 時，`index.html` 的網址與 `integrity`、`package.json` 的版本要一起更新，測試會檢查是否一致
+
 ## 📁 檔案結構
 
 ```
@@ -120,6 +136,10 @@ Traditional-Chinese-to-Simplified-Chinese/
 ├── index.html            # 主頁面
 ├── style.css             # 樣式表
 ├── script.js             # 轉換邏輯
+├── tests/                # 自動測試
+├── playwright.config.js  # 測試設定
+├── package.json          # 測試用套件（網站本身不需要）
+├── .github/workflows/    # CI 設定
 ├── README.md             # 說明文件
 ├── LICENSE               # MIT 授權條款
 ├── OPTIMIZATION.md       # v1.1 優化報告與實測效能數據
