@@ -29,8 +29,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     
-    <!-- Fonts with display=swap for better performance -->
-    <link
+    <!-- 字型以 media="print" 載入，不阻塞畫面；載入完成後由 script.js 改為 all。
+         否則 Google Fonts 連不上時，整頁會空白且無法使用 -->
+    <link id="webFonts" media="print"
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">

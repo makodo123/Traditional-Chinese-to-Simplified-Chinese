@@ -10,8 +10,8 @@
     --border: #252a38;
     --border-active: #3a4260;
     --text: #e8eaf0;
-    --text-muted: #7b82a0;
-    --text-placeholder: #7b82a0; /* 與面板底色對比 4.7:1，符合 WCAG AA */
+    --text-muted: #8a91ad; /* 在漸層背景最亮處仍達 WCAG AA 的 4.5:1 */
+    --text-placeholder: #8a91ad;
     --accent: #6c8aff;
     --accent-glow: rgba(108, 138, 255, 0.25);
     --accent-hover: #8aa4ff;
@@ -133,6 +133,7 @@ body {
 
 .logo-mark .arrow {
     font-size: 1.2rem;
+    -webkit-text-fill-color: var(--accent); /* WebKit：半透明子元素不會套用父層的漸層文字，箭頭會消失 */
     opacity: 0.7;
 }
 

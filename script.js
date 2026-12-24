@@ -613,6 +613,17 @@
         toastTimer = setTimeout(hideToast, duration);
     }
 
+    // 手機的螢幕鍵盤會蓋住畫面底部：把提示往上移到可見範圍內
+    const viewport = window.visualViewport;
+    if (IS_TOUCH && viewport) {
+        const liftToast = () => {
+            const covered = window.innerHeight - viewport.height - viewport.offsetTop;
+            toast.style.marginBottom = covered > 0 ? `${covered}px` : '';
+        };
+        viewport.addEventListener('resize', liftToast);
+        viewport.addEventListener('scroll', liftToast);
+    }
+
     // ── 兩岸用詞轉換開關 ─────────────────────
     phraseToggle.addEventListener('change', () => {
         phraseMode = phraseToggle.checked;
@@ -637,6 +648,14 @@
     // 僅輸出到本機 console，不會傳送到任何伺服器
     function trackEvent(action, data) {
         console.log(`[Analytics] ${action}:`, data);
+    }
+
+    // ── 字型載入完成後才套用（見 index.html 的說明）──
+    const webFonts = document.getElementById('webFonts');
+    if (webFonts) {
+        const applyFonts = () => { webFonts.media = 'all'; };
+        if (webFonts.sheet) applyFonts();
+        else webFonts.addEventListener('load', applyFonts);
     }
 
     // ── 依平台顯示正確的修飾鍵（Mac 顯示 ⌘）──
@@ -675,6 +694,11 @@
 
     // 按「上一頁」返回時，瀏覽器可能在 init 之後才回填表單
     window.addEventListener('pageshow', syncRestoredInput);
+
+    // 離開頁面時，把還在等待（debounce）的最後一次變更存好或刪除
+    window.addEventListener('pagehide', () => {
+        if (debounceTimer) convert();
+    });
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
