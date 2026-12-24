@@ -35,10 +35,28 @@
     try { phraseMode = localStorage.getItem(PHRASE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     phraseToggle.checked = phraseMode;
 
+    // OpenCC 1.4 的用詞字典中，這些條目會在日常句子裡誤配，因此排除：
+    //   行程 進程        ：旅遊行程 → 旅游进程、一行程式碼 → 一进程式码
+    //   執行檔 可執行文件：執行檔案 → 可执行文件案
+    // 升級 OpenCC 時請以 tests/conversion.spec.js 確認是否仍需要
+    const EXCLUDED_PHRASES = new Set(['行程 進程', '執行檔 可執行文件']);
+
+    // 字典是巢狀陣列，最內層為「原文 譯文|原文 譯文|…」格式的字串
+    function withoutExcluded(dict) {
+        if (Array.isArray(dict)) return dict.map(withoutExcluded);
+        if (typeof dict !== 'string') return dict;
+        return dict.split('|').filter((entry) => !EXCLUDED_PHRASES.has(entry)).join('|');
+    }
+
+    function createConverter(from) {
+        if (from !== 'twp') return OpenCC.Converter({ from, to: 'cn' });
+        return OpenCC.ConverterFactory(withoutExcluded(OpenCC.Locale.from.twp), OpenCC.Locale.to.cn);
+    }
+
     const converterCache = {};
     function buildConverter() {
         const from = phraseMode ? 'twp' : 'tw';
-        if (!converterCache[from]) converterCache[from] = OpenCC.Converter({ from, to: 'cn' });
+        if (!converterCache[from]) converterCache[from] = createConverter(from);
         converter = converterCache[from];
     }
 
@@ -705,7 +723,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.2.3',
+        version: '1.2.4',
         getHistory,
         clearHistory,
         shortcuts

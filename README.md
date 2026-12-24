@@ -5,7 +5,7 @@
 [![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.2.3-informational)
+![Version](https://img.shields.io/badge/version-1.2.4-informational)
 
 ## 🎯 線上體驗
 
@@ -86,7 +86,7 @@ Mac 請將 `Ctrl` 換成 `⌘`（`Ctrl + K` 在 Mac 上保留系統原本的「�
 
 - **HTML5 / CSS3** - 語義化標記、現代化樣式與動態背景
 - **JavaScript** - 原生 JS，無框架、無建置步驟
-- **OpenCC** - 開源中文轉換引擎（[opencc-js](https://github.com/nk2028/opencc-js) 1.0.5，`tw` / `twp` → `cn`）
+- **OpenCC** - 開源中文轉換引擎（[opencc-js](https://github.com/nk2028/opencc-js) 1.4.2，`tw` / `twp` → `cn`）
 - **字型** - 裝置內建的黑體（思源黑體、蘋方、微軟正黑體／雅黑體）
 
 ## 📦 本地部署
@@ -159,6 +159,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 
 ## 📝 版本紀錄
 
+- **v1.2.4** - 升級 OpenCC，修正「抬頭 → 擡头」等錯字並改善用詞轉換
 - **v1.2.3** - 隱私與安全：改用內建字型、清除時一併刪除歷史、收緊 CSP、被嵌入時不顯示保存的內容
 - **v1.2.2** - 修正內容遺失與殘留、注音輸入在字數上限時出錯、快捷鍵衝突；長文改在面板內捲動、手機可復原清除；字型伺服器連不上時不再整頁空白，並改善啟動速度、無障礙與閒置耗電
 - **v1.2.1** - 結果保留換行、兩岸用詞轉換開關、清除可復原、引擎載入失敗提示、SRI 與 CSP、隱私改善
@@ -175,7 +176,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 ## 🙏 致謝
 
 - [OpenCC](https://github.com/BYVoid/OpenCC) - 優秀的開源中文轉換工具
-- [opencc-js](https://github.com/nk2028/opencc-js) - JavaScript 移植版本
+- [opencc-js](https://github.com/nk2028/opencc-js) - JavaScript 移植版本（MIT；內含的 OpenCC 字典資料採 Apache-2.0 授權）
 
 ## 🤝 貢獻
 
