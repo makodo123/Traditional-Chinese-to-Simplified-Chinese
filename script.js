@@ -486,7 +486,7 @@
 
     function handleInput(e) {
         if (lastCleared !== null) {
-            lastCleared = null; // 使用者已開始新的輸入，清除的內容不再可復原
+            forgetCleared(); // 使用者已開始新的輸入，清除的內容不再可復原
             hideToast();
         }
 
@@ -531,7 +531,14 @@
     }
 
     // ── Clear（可復原）────────────────────────
+    const UNDO_MS = 60000; // 逾時後不再保留已清除的文字，避免在共用電腦上被他人找回
     let lastCleared = null;
+    let undoTimer = null;
+
+    function forgetCleared() {
+        clearTimeout(undoTimer);
+        lastCleared = null;
+    }
 
     function clearAll() {
         const previous = inputText.value;
@@ -541,7 +548,9 @@
         focusInput();
 
         if (previous) {
+            forgetCleared();
             lastCleared = previous;
+            undoTimer = setTimeout(forgetCleared, UNDO_MS);
             showToast(IS_TOUCH ? '🧹 已清除' : `🧹 已清除 · 按 ${MOD_KEY}+Z 可復原`, false, 6000,
                 { label: '復原', onClick: undoClear });
         }
@@ -550,7 +559,7 @@
     function undoClear() {
         if (lastCleared === null) return;
         inputText.value = lastCleared;
-        lastCleared = null;
+        forgetCleared();
         focusInput();
         convert();
         showToast('↩️ 已復原');
@@ -739,6 +748,7 @@
     // 離開頁面時，把還在等待（debounce）的最後一次變更存好或刪除
     window.addEventListener('pagehide', () => {
         if (debounceTimer) convert();
+        forgetCleared();
     });
 
     // ── Expose to window for debugging ──────
