@@ -14,13 +14,42 @@ for (const width of [280, 320, 390, 700, 701, 1024, 1920]) {
 test('長文在面板內捲動，開關保持可見，左右同步', async ({ app, page }) => {
     await app.open();
     await app.setText('後面的內容\n'.repeat(1500));
-    await expect(app.outputCount).toHaveText('9000 字');
+    await expect(app.outputCount).toHaveText('9,000 字');
     await expect(app.phraseLabel).toBeInViewport({ ratio: 1 });
     const bottomGap = () => app.output.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
     await app.input.evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await expect.poll(bottomGap).toBeLessThan(4);
     await app.input.evaluate((el) => { el.scrollTop = 0; });
     await expect.poll(() => app.output.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test('小筆電不必捲動就看得到所有內容', async ({ app, page }) => {
+    await page.setViewportSize({ width: 1366, height: 657 });
+    await app.open();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});
+
+test('左右面板的標題列與頁尾對齊', async ({ app, page }) => {
+    for (const width of [820, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await app.open();
+        for (const part of ['.panel-header', '.panel-footer']) {
+            const [left, right] = await page.locator(part).evaluateAll((els) => els.map((e) => {
+                const { top, height } = e.getBoundingClientRect();
+                return [top, height];
+            }));
+            expect(left, `${part} @ ${width}px`).toEqual(right);
+        }
+    }
+});
+
+test('有結果時突顯「複製」；沒有內容時不顯示「清除」', async ({ app }) => {
+    await app.open();
+    await expect(app.clearBtn).toBeHidden();
+    await expect(app.copyBtn).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await app.input.fill('後面');
+    await expect(app.clearBtn).toBeVisible();
+    await expect(app.copyBtn).toHaveCSS('background-color', 'rgb(108, 138, 255)');
 });
 
 test('初始提示文字沒有多餘縮排', async ({ app }) => {

@@ -14,7 +14,7 @@ test('清除後可點「復原」，且不會彈出鍵盤', async ({ app }) => {
 test('長文時頁面高度受控，輸入區會長高', async ({ app, page }) => {
     await app.open();
     await app.setText('後面的內容'.repeat(2000));
-    await expect(app.outputCount).toHaveText('10000 字');
+    await expect(app.outputCount).toHaveText('10,000 字');
     const [ratio, input, output] = await page.evaluate(() => [
         document.documentElement.scrollHeight / window.innerHeight,
         document.getElementById('inputText').clientHeight,
@@ -53,8 +53,24 @@ test('螢幕鍵盤開啟時，提示移到鍵盤上方（模擬）', async ({ ap
     await expect(app.toast).toHaveCSS('margin-bottom', '0px');
 });
 
+test('輸入、結果、複製與用詞開關，不必捲動就看得到', async ({ app }) => {
+    await app.open();
+    await app.input.fill('頭髮很長，後面的軟體網路。');
+    await expect(app.output).toHaveText('头发很长，后面的软体网路。');
+    for (const part of [app.input, app.copyBtn, app.output, app.phraseLabel]) {
+        await expect(part).toBeInViewport({ ratio: 1 });
+    }
+});
+
+test('橫放時，面板完整放進一個畫面', async ({ app, page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await app.open();
+    await expect(page.locator('.panels')).toBeInViewport({ ratio: 1 });
+});
+
 test('按鈕的觸控範圍至少 44px', async ({ app }) => {
     await app.open();
+    await app.input.fill('後面');
     for (const button of [app.clearBtn, app.copyBtn]) {
         const box = await button.boundingBox();
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);

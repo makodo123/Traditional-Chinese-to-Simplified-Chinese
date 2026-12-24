@@ -22,6 +22,9 @@
     const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
     const IS_TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
 
+    // 加上千分位，例如 10,000
+    const formatNumber = (n) => n.toLocaleString('en-US');
+
     // OpenCC converter: Traditional (tw) → Simplified (cn)
     //   tw  ：只轉換字形（軟體 → 软体）
     //   twp ：同時轉換兩岸慣用詞（軟體 → 软件、網路 → 网络）
@@ -135,7 +138,7 @@
         clearTimeout(debounceTimer);
         debounceTimer = null;
         const raw = inputText.value;
-        inputCount.textContent = `${raw.length} 字`;
+        inputCount.textContent = `${formatNumber(raw.length)} 字`;
         updateCharCountDisplay(raw.length);
 
         if (!raw.trim()) {
@@ -155,7 +158,7 @@
         try {
             const result = converter(raw);
             outputText.textContent = result;
-            outputCount.textContent = `${result.length} 字`;
+            outputCount.textContent = `${formatNumber(result.length)} 字`;
             syncOutputScroll();
             saveToLocalStorage(raw, result);
             return true;
@@ -363,9 +366,9 @@
             inputText.value = data.input;
             if (typeof data.output === 'string' && data.output) {
                 outputText.textContent = data.output;
-                outputCount.textContent = `${data.output.length} 字`;
+                outputCount.textContent = `${formatNumber(data.output.length)} 字`;
             }
-            inputCount.textContent = `${inputText.value.length} 字`;
+            inputCount.textContent = `${formatNumber(inputText.value.length)} 字`;
             updateCharCountDisplay(inputText.value.length);
 
             const ageText = formatAge(Date.now() - data.timestamp);
@@ -450,7 +453,7 @@
             limitWarningShown = true;
             setTimeout(() => {
                 pasteNoticePending = false;
-                showToast(`🛑 超過 ${CHAR_LIMITS.max} 字上限，貼上內容的最後 ${overflow} 字未加入`, false, 4500);
+                showToast(`🛑 超過 ${formatNumber(CHAR_LIMITS.max)} 字上限，貼上內容的最後 ${formatNumber(overflow)} 字未加入`, false, 4500);
             }, 0);
         }
     });
@@ -460,7 +463,7 @@
         if (e.isComposing || !/^insert(Text|LineBreak|FromDrop)$/.test(e.inputType)) return;
         const selected = inputText.selectionEnd - inputText.selectionStart;
         if (inputText.value.length - selected >= CHAR_LIMITS.max) {
-            showToast(`🛑 已達字數上限 ${CHAR_LIMITS.max} 字`);
+            showToast(`🛑 已達字數上限 ${formatNumber(CHAR_LIMITS.max)} 字`);
         }
     });
 
@@ -484,11 +487,11 @@
         } else if (e.isComposing) {
             // 組字中的長度只是暫時的，不提示
         } else if (len >= CHAR_LIMITS.max) {
-            showToast(`🛑 已達字數上限 ${CHAR_LIMITS.max} 字`);
+            showToast(`🛑 已達字數上限 ${formatNumber(CHAR_LIMITS.max)} 字`);
             limitWarningShown = true;
         } else if (len > CHAR_LIMITS.warning && !limitWarningShown) {
             // Warning at 80%
-            showToast(`⚠️ 字數接近上限 (${len}/${CHAR_LIMITS.max})`, false, 3000);
+            showToast(`⚠️ 字數接近上限 (${formatNumber(len)} / ${formatNumber(CHAR_LIMITS.max)})`, false, 3000);
             limitWarningShown = true;
         }
 
@@ -723,7 +726,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.2.4',
+        version: '1.3.0',
         getHistory,
         clearHistory,
         shortcuts
