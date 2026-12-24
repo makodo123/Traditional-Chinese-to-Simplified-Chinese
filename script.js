@@ -51,9 +51,26 @@
         return dict.split('|').filter((entry) => !EXCLUDED_PHRASES.has(entry)).join('|');
     }
 
+    // OpenCC 1.4 解析連續的表意文字描述符（⿰⿱⿲ 等，U+2FF0–2FFF）時，運算量呈指數成長，
+    // 約 60 個就會讓頁面卡死。這類符號很多時分段轉換，讓每段的數量有上限；一般文字不受影響
+    const MAX_IDC_PER_CALL = 16;
+
+    function limitIdc(convert) {
+        return (text) => {
+            const parts = text.split(/(?=[\u2FF0-\u2FFF])/); // 每段最多含一個描述符
+            if (parts.length <= MAX_IDC_PER_CALL) return convert(text);
+            let result = '';
+            for (let i = 0; i < parts.length; i += MAX_IDC_PER_CALL) {
+                result += convert(parts.slice(i, i + MAX_IDC_PER_CALL).join(''));
+            }
+            return result;
+        };
+    }
+
     function createConverter(from) {
-        if (from !== 'twp') return OpenCC.Converter({ from, to: 'cn' });
-        return OpenCC.ConverterFactory(withoutExcluded(OpenCC.Locale.from.twp), OpenCC.Locale.to.cn);
+        return limitIdc(from === 'twp'
+            ? OpenCC.ConverterFactory(withoutExcluded(OpenCC.Locale.from.twp), OpenCC.Locale.to.cn)
+            : OpenCC.Converter({ from, to: 'cn' }));
     }
 
     const converterCache = {};
@@ -726,7 +743,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.3.0',
+        version: '1.3.1',
         getHistory,
         clearHistory,
         shortcuts

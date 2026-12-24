@@ -5,7 +5,7 @@
 [![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.3.0-informational)
+![Version](https://img.shields.io/badge/version-1.3.1-informational)
 
 ## 🎯 線上體驗
 
@@ -159,6 +159,7 @@ Traditional-Chinese-to-Simplified-Chinese/
 
 ## 📝 版本紀錄
 
+- **v1.3.1** - 修正大量表意文字描述符（⿰⿱ 等）會讓頁面卡死
 - **v1.3.0** - 介面調整：標題精簡、突顯「複製」、手機與小筆電不必捲動、寬螢幕加寬、字級放大
 - **v1.2.4** - 升級 OpenCC，修正「抬頭 → 擡头」等錯字並改善用詞轉換
 - **v1.2.3** - 隱私與安全：改用內建字型、清除時一併刪除歷史、收緊 CSP、被嵌入時不顯示保存的內容

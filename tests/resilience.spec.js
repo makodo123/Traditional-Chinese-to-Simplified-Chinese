@@ -38,6 +38,17 @@ test('引擎檔案遭竄改時拒絕執行', async ({ app, page }) => {
     expect(await page.evaluate(() => typeof window.OpenCC)).toBe('undefined');
 });
 
+test('大量表意文字描述符不會讓頁面卡死', async ({ app }) => {
+    // OpenCC 1.4 對這類輸入的運算量呈指數成長；先前保存的內容也必須能正常開啟
+    await app.openWithStorage(savedEntry(`頭${'⿰'.repeat(5000)}${'⿲⿱'.repeat(1000)}`, ''));
+    await expect(app.outputCount).toHaveText('7,001 字');
+    await expect(app.output).toHaveText(/^头⿰/);
+    await app.phraseLabel.click();
+    await expect(app.output).toHaveText(/^头⿰/);
+    await app.input.fill('後面');
+    await expect(app.output).toHaveText('后面');
+});
+
 test('轉換出錯時，不留下可被複製的舊結果', async ({ app, page }) => {
     await app.open();
     await app.input.fill('後面');
