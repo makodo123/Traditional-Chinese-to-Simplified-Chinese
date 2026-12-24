@@ -47,16 +47,20 @@ test('清除超過 1 分鐘後，無法再用復原找回', async ({ app, page }
     await expect(app.input).toHaveValue('');
 });
 
-test('過期的內容不會因為按上一頁而由瀏覽器填回', async ({ app, page }) => {
+test('過期的內容不會因為按上一頁而又出現', async ({ app, page }) => {
+    // 以 cookie 調整時間：頁面從瀏覽器快取恢復（WebKit）時也會生效
+    await page.addInitScript(() => {
+        const now = Date.now.bind(Date);
+        Date.now = () => now() + Number((document.cookie.match(/skew=(\d+)/) || [])[1] || 0);
+    });
     await app.open();
     await app.input.fill('機密');
     await expect.poll(async () => (await app.saved())?.input).toBe('機密');
     await page.goto('/style.css');
-    await page.evaluate(() => localStorage.clear()); // 等同已過期刪除
+    await page.context().addCookies([{ name: 'skew', value: '90000000', url: page.url() }]); // 25 小時後
     await page.goBack();
-    await app.settle();
     await expect(app.input).toHaveValue('');
-    expect(await app.saved()).toBeNull();
+    await expect.poll(() => app.saved()).toBeNull();
 });
 
 test('不讓瀏覽器翻譯或雲端寫作建議處理內容', async ({ app }) => {

@@ -742,8 +742,16 @@
         init();
     }
 
-    // 按「上一頁」返回時，瀏覽器可能在 init 之後才回填表單
-    window.addEventListener('pageshow', syncRestoredInput);
+    // 按「上一頁」返回時，瀏覽器可能重新載入並回填表單，也可能直接從快取恢復整個頁面
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) {
+            syncRestoredInput();
+        } else if (savedInput !== null && !isFresh(savedAt)) {
+            // 從快取恢復時畫面與狀態都還在，不必重新轉換或保存，但過期的內容要清掉
+            inputText.value = '';
+            convert();
+        }
+    });
 
     // 離開頁面時，把還在等待（debounce）的最後一次變更存好或刪除
     window.addEventListener('pagehide', () => {
