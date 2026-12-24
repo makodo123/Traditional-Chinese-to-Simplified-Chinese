@@ -1,6 +1,6 @@
 const { test, expect } = require('./helpers');
 
-const FULL = '🛑 已達字數上限 10000 字';
+const FULL = '🛑 已達字數上限 10,000 字';
 
 test.beforeEach(({ app }) => app.open());
 
@@ -9,7 +9,7 @@ test('字數顏色與提示門檻', async ({ app }) => {
         [5000, '', null],
         [5001, 'warning', null],
         [8000, 'warning', null],
-        [8001, 'danger', '⚠️ 字數接近上限 (8001/10000)'],
+        [8001, 'danger', '⚠️ 字數接近上限 (8,001 / 10,000)'],
         [10000, 'limit', FULL],
     ]) {
         await app.setText('');
@@ -29,9 +29,9 @@ test('貼上超過上限時，告知有多少字未加入', async ({ app, page, 
     });
     await app.input.focus();
     await page.keyboard.press('ControlOrMeta+v');
-    await expect(app.toast).toHaveText('🛑 超過 10000 字上限，貼上內容的最後 2000 字未加入');
-    await expect(app.inputCount).toHaveText('10000 字');
-    await expect(app.outputCount).toHaveText('10000 字');
+    await expect(app.toast).toHaveText('🛑 超過 10,000 字上限，貼上內容的最後 2,000 字未加入');
+    await expect(app.inputCount).toHaveText('10,000 字');
+    await expect(app.outputCount).toHaveText('10,000 字');
 });
 
 test('已滿時繼續打字會提示原因', async ({ app, page }) => {
@@ -40,7 +40,7 @@ test('已滿時繼續打字會提示原因', async ({ app, page }) => {
     await app.input.focus();
     await page.keyboard.type('a');
     await expect(app.toast).toHaveText(FULL);
-    await expect(app.inputCount).toHaveText('10000 字');
+    await expect(app.inputCount).toHaveText('10,000 字');
 });
 
 test('截斷時不會把 emoji 切成半個', async ({ app }) => {
@@ -64,7 +64,7 @@ for (const [start, tail] of [[9999, '字中'], [10000, '字字']]) {
         await app.settle();
         await cdp.send('Input.insertText', { text: '中' });
         await expect(app.toast).toHaveText(FULL);
-        await expect(app.inputCount).toHaveText('10000 字');
+        await expect(app.inputCount).toHaveText('10,000 字');
         expect((await app.input.inputValue()).slice(-2)).toBe(tail);
     });
 }
