@@ -3,12 +3,17 @@
 線上繁體中文轉簡體中文工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.3.1-informational)
+![Version](https://img.shields.io/badge/version-1.4.0-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
 
-[![繁簡轉換器畫面：左側輸入繁體中文，右側即時顯示簡體中文](docs/screenshot.png)](https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/)
+<a href="https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-light.png">
+    <img src="docs/screenshot.png" alt="繁簡轉換器畫面：左側輸入繁體中文，右側即時顯示簡體中文">
+  </picture>
+</a>
 
 > **In English:** a Traditional-to-Simplified Chinese converter that runs entirely in your browser, with optional conversion of Taiwan vocabulary to Mainland usage. The interface is in Traditional Chinese.
 
@@ -20,6 +25,7 @@
 - **自動保存**：24 小時內重新開啟，會恢復上次的內容
 - **清除可復原**：1 分鐘內可按「復原」或 `Ctrl + Z` 找回
 - **重視隱私**：沒有後端伺服器、沒有 cookie、沒有追蹤
+- **深色與淺色模式**：跟隨系統設定自動切換
 - 支援桌面、平板與手機，免安裝、免註冊
 
 ## 使用方式
@@ -126,6 +132,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 
 ## 版本紀錄
 
+- **v1.4.0** - 新增淺色模式，跟隨系統設定自動切換
 - **v1.3.1** - 修正大量表意文字描述符會讓頁面卡死，加強隱私保護
 - **v1.3.0** - 調整介面：標題精簡、突顯「複製」、手機與小筆電不必捲動
 - **v1.2.4** - 升級 OpenCC，修正「抬頭 → 擡头」等錯字，改善用詞轉換

@@ -761,7 +761,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.3.1',
+        version: '1.4.0',
         getHistory,
         clearHistory,
         shortcuts
