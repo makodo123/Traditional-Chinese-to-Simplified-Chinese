@@ -15,13 +15,50 @@
     --accent: #6c8aff;
     --accent-glow: rgba(108, 138, 255, 0.25);
     --accent-hover: #8aa4ff;
+    --accent-soft: rgba(108, 138, 255, 0.15);
+    --accent-alt: #a78bfa;
+    --on-accent: #0c0e14; /* 實心按鈕上的文字 */
     --success: #4ade80;
+    --count-warning: #fbbf24;
+    --count-danger: #f59e0b;
+    --count-limit: #f87171;
+    --orb-opacity: 0.3;
+    --shadow-panel: 0 4px 30px rgba(0, 0, 0, 0.3), 0 0 60px rgba(108, 138, 255, 0.05);
+    --shadow-toast: 0 8px 30px rgba(0, 0, 0, 0.4);
     --radius: 16px;
     --radius-sm: 10px;
     /* 只用裝置內建的字型：網路字型會依畫面上的字分批下載，間接透露使用者輸入的內容 */
     --font-tc: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', sans-serif;
     --font-sc: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
     --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 淺色模式：跟隨系統設定。文字對比在背景光暈上也須達 WCAG AA 的 4.5:1 */
+@media (prefers-color-scheme: light) {
+    :root {
+        color-scheme: light;
+        --bg: #f3f5fa;
+        --surface: #ffffff;
+        --surface-hover: #eef1f8;
+        --border: #d5dae6;
+        --border-active: #9aa3bb;
+        --text: #1b2030;
+        --text-muted: #525a73;
+        --text-placeholder: #656d86;
+        --accent: #3d5bd9;
+        --accent-glow: rgba(61, 91, 217, 0.22);
+        --accent-hover: #2f49b8;
+        --accent-soft: rgba(61, 91, 217, 0.1);
+        --accent-alt: #7c3aed;
+        --on-accent: #ffffff;
+        --success: #15803d;
+        --count-warning: #a16207;
+        --count-danger: #c2410c;
+        --count-limit: #dc2626;
+        --orb-opacity: 0.16;
+        --shadow-panel: 0 4px 24px rgba(27, 32, 48, 0.08);
+        --shadow-toast: 0 8px 30px rgba(27, 32, 48, 0.18);
+    }
 }
 
 * {
@@ -60,7 +97,7 @@ body {
     position: absolute;
     border-radius: 50%;
     filter: blur(100px);
-    opacity: 0.3;
+    opacity: var(--orb-opacity);
     /* steps：位移緩慢且高度模糊，肉眼看不出差別，但不必每秒重繪 60 次 */
     animation: float 20s steps(20) infinite;
 }
@@ -128,7 +165,7 @@ body {
     font-weight: 700;
     color: var(--accent);
     letter-spacing: 0.02em;
-    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    background: linear-gradient(135deg, var(--accent), var(--accent-alt));
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -164,7 +201,7 @@ body {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3), 0 0 60px rgba(108, 138, 255, 0.05);
+    box-shadow: var(--shadow-panel);
     /* 填滿畫面剩餘高度；長文在面板內捲動，按鈕、開關與快捷鍵保持可見 */
     height: max(440px, 100dvh - 11.5rem);
     max-height: 760px;
@@ -228,20 +265,20 @@ body {
     /* 主要操作：有結果時以實心按鈕突顯 */
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--bg);
+    color: var(--on-accent);
     padding: 0.45rem 0.95rem;
 }
 
 .btn-copy:hover {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
-    color: var(--bg);
+    color: var(--on-accent);
 }
 
 .btn-copy.copied {
     background: var(--success);
     border-color: var(--success);
-    color: var(--bg);
+    color: var(--on-accent);
 }
 
 .copy-label {
@@ -373,7 +410,7 @@ textarea::placeholder {
 .btn-convert:hover {
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--bg);
+    color: var(--on-accent);
     box-shadow: 0 0 20px var(--accent-glow);
     transform: scale(1.08);
 }
@@ -397,7 +434,7 @@ textarea::placeholder {
     color: var(--text);
     font-size: 0.88rem;
     font-family: var(--font-tc);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--shadow-toast);
     opacity: 0;
     visibility: hidden;
     transition: all 0.3s ease;
@@ -432,7 +469,7 @@ textarea::placeholder {
 }
 
 .toast-action:hover {
-    background: rgba(108, 138, 255, 0.15);
+    background: var(--accent-soft);
 }
 
 /* === Footer === */
@@ -684,15 +721,15 @@ textarea,
 
 /* 字數警告顏色 */
 .char-count.warning {
-    color: #fbbf24;
+    color: var(--count-warning);
 }
 
 .char-count.danger {
-    color: #f59e0b;
+    color: var(--count-danger);
 }
 
 .char-count.limit {
-    color: #f87171;
+    color: var(--count-limit);
 }
 
 /* 字數統計動畫 */

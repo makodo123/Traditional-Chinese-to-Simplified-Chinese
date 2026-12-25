@@ -43,7 +43,17 @@ test('左右面板的標題列與頁尾對齊', async ({ app, page }) => {
     }
 });
 
-test('有結果時突顯「複製」；沒有內容時不顯示「清除」', async ({ app }) => {
+test('外觀跟隨系統的深色或淺色設定，切換時立即更新', async ({ app, page }) => {
+    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await app.open();
+    expect(await background()).toBe('rgb(12, 14, 20)');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(background).toBe('rgb(243, 245, 250)');
+});
+
+test('有結果時突顯「複製」；沒有內容時不顯示「清除」', async ({ app, page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
     await app.open();
     await expect(app.clearBtn).toBeHidden();
     await expect(app.copyBtn).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -65,15 +75,17 @@ test('高對比模式下，輸入框有焦點框', async ({ app, page, browserNa
     await expect(app.input).toHaveCSS('outline-style', 'solid');
 });
 
-for (const state of ['空白', '有內容', '引擎失敗', '清除後']) {
-    test(`無障礙掃描：${state}`, async ({ app, page }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' }); // 避免掃到動畫中途的透明度
+for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有內容', '已複製', '字數已滿', '引擎失敗', '清除後']) {
+    test(`無障礙掃描：${colorScheme === 'dark' ? '深色' : '淺色'}、${state}`, async ({ app, page }) => {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' }); // 避免掃到動畫中途的透明度
         if (state === '引擎失敗') app.engine = 'fail';
         await app.open();
         if (state !== '空白') {
             await app.input.fill('後面的軟體');
             await app.settle();
         }
+        if (state === '字數已滿') await app.setText('字'.repeat(10000));
+        if (state === '已複製') await app.copyBtn.click();
         if (state === '清除後') await app.clearBtn.click();
         await app.settle();
         const { violations } = await new AxeBuilder({ page }).analyze();
