@@ -1,19 +1,19 @@
-const { test, expect, PLACEHOLDER } = require('./helpers');
+const { test, expect } = require('./helpers');
 
 test.beforeEach(({ app }) => app.open());
 
 test('即時轉換，保留換行與空白，並更新字數', async ({ app }) => {
     await app.input.fill('頭髮\n\n  後面的軟體');
-    await expect.poll(() => app.output.textContent()).toBe('头发\n\n  后面的软体');
+    await expect(app.output).toHaveValue('头发\n\n  后面的软体');
     await expect(app.inputCount).toHaveText('11 字');
     await expect(app.outputCount).toHaveText('11 字');
 });
 
 test('README 對照表的用詞', async ({ app }) => {
     await app.input.fill('軟體 網路 資訊 滑鼠 影片');
-    await expect(app.output).toHaveText('软体 网路 资讯 滑鼠 影片');
+    await expect(app.output).toHaveValue('软体 网路 资讯 滑鼠 影片');
     await app.phraseLabel.click();
-    await expect(app.output).toHaveText('软件 网络 信息 鼠标 视频');
+    await expect(app.output).toHaveValue('软件 网络 信息 鼠标 视频');
 });
 
 test('用詞開關可用鍵盤操作，並記住選擇', async ({ app, page }) => {
@@ -21,10 +21,10 @@ test('用詞開關可用鍵盤操作，並記住選擇', async ({ app, page }) =
     await page.reload();
     await expect(app.phraseSwitch).toBeChecked();
     await app.input.fill('軟體');
-    await expect(app.output).toHaveText('软件');
+    await expect(app.output).toHaveValue('软件');
     await app.phraseSwitch.focus();
     await page.keyboard.press('Space');
-    await expect(app.output).toHaveText('软体');
+    await expect(app.output).toHaveValue('软体');
 });
 
 test('轉換按鈕會寫入歷史，重複轉換不重複記錄', async ({ app }) => {
@@ -41,18 +41,18 @@ test('沒有內容時，轉換與複製會提示', async ({ app }) => {
     await expect(app.toast).toHaveText('⚠️ 沒有可複製的內容');
 });
 
-test('複製結果，按鈕狀態稍後還原', async ({ app, page }) => {
+test('複製結果，按鈕狀態稍後還原', async ({ app }) => {
     await app.input.fill('後面\n第二行');
     await app.copyBtn.click();
     await expect(app.toast).toHaveText('✅ 已複製到剪貼簿');
     expect(await app.copied()).toEqual(['后面\n第二行']);
-    await expect(page.locator('.copy-label')).toHaveText('已複製');
-    await expect(page.locator('.copy-label')).toHaveText('複製');
+    await expect(app.copyBtn.locator('.copy-label')).toHaveText('已複製');
+    await expect(app.copyBtn.locator('.copy-label')).toHaveText('複製');
 });
 
 test('輸入後立刻複製，不會拿到舊結果', async ({ app, page }) => {
     await app.input.fill('後面');
-    await expect(app.output).toHaveText('后面');
+    await expect(app.output).toHaveValue('后面');
     await page.evaluate(() => {
         const input = document.getElementById('inputText');
         input.value = '頭髮';
@@ -77,10 +77,10 @@ test('清除後可用按鈕復原', async ({ app }) => {
     await app.input.fill('後面');
     await app.clearBtn.click();
     await expect(app.input).toHaveValue('');
-    await expect(app.output).toHaveText(PLACEHOLDER);
+    await expect(app.output).toHaveValue('');
     await app.undoBtn.click();
     await expect(app.input).toHaveValue('後面');
-    await expect(app.output).toHaveText('后面');
+    await expect(app.output).toHaveValue('后面');
 });
 
 test('清除後重新輸入，不能再用復原蓋掉新內容', async ({ app, page }) => {
@@ -94,8 +94,7 @@ test('清除後重新輸入，不能再用復原蓋掉新內容', async ({ app, 
 
 test('輸入的 HTML 只當作文字', async ({ app }) => {
     await app.input.fill('<img src=x onerror="throw 1"><b>後</b>');
-    await expect(app.output).toHaveText('<img src=x onerror="throw 1"><b>后</b>');
-    await expect(app.output.locator('*')).toHaveCount(0);
+    await expect(app.output).toHaveValue('<img src=x onerror="throw 1"><b>后</b>');
 });
 
 test('大量重複操作後狀態仍正確', async ({ app, page }) => {
@@ -112,7 +111,7 @@ test('大量重複操作後狀態仍正確', async ({ app, page }) => {
         }
     });
     await app.input.fill('頭髮');
-    await expect(app.output).toHaveText('头发');
+    await expect(app.output).toHaveValue('头发');
 });
 
 test('歷史最多保留 10 筆，新的在前', async ({ app }) => {

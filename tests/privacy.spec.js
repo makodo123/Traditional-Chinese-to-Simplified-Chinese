@@ -1,4 +1,4 @@
-const { test, expect, savedEntry, ENGINE_URL } = require('./helpers');
+const { test, expect, savedEntry, FORWARD } = require('./helpers');
 
 const storedText = (page) => page.evaluate(() => Object.values(localStorage).join('\n'));
 
@@ -12,7 +12,7 @@ test('除了轉換引擎，不向外部網站發出任何請求', async ({ app, 
     await app.clearBtn.click();
     await app.undoBtn.click();
     await page.waitForLoadState('networkidle');
-    expect(app.requests).toEqual([ENGINE_URL]);
+    expect(app.requests).toEqual([FORWARD.url]) /* 沒有輸入簡體時，不下載反向字典 */;
 });
 
 test('清除或刪光文字後，本機不留下任何原文或結果', async ({ app, page }) => {
@@ -33,7 +33,7 @@ test('清除超過 1 分鐘後，無法再用復原找回', async ({ app, page }
     await app.open();
     const clear = async () => {
         await app.input.fill('機密');
-        await expect(app.output).toHaveText('机密');
+        await expect(app.output).toHaveValue('机密');
         await app.clearBtn.click();
     };
     await clear();
@@ -95,9 +95,9 @@ test('被其他頁面嵌入時，不顯示先前保存的內容', async ({ app, 
     });
     const frame = page.frameLocator('iframe');
     await frame.locator('#inputText').fill('後面');
-    await expect(frame.locator('#outputText')).toHaveText('后面'); // 仍可使用
+    await expect(frame.locator('#outputText')).toHaveValue('后面'); // 仍可使用
     await frame.locator('#inputText').evaluate(() => { location.reload(); });
-    await expect(frame.locator('#outputText')).toHaveText('轉換結果將顯示在這裡...');
+    await expect(frame.locator('#outputText')).toHaveValue('');
     await expect(frame.locator('#inputText')).toHaveValue('');
 });
 

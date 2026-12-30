@@ -8,7 +8,7 @@ test('清除後可點「復原」，且不會彈出鍵盤', async ({ app }) => {
     await expect(app.input).not.toBeFocused();
     await app.undoBtn.tap();
     await expect(app.input).toHaveValue('後面');
-    await expect(app.output).toHaveText('后面');
+    await expect(app.output).toHaveValue('后面');
 });
 
 test('長文時頁面高度受控，輸入區會長高', async ({ app, page }) => {
@@ -56,7 +56,7 @@ test('螢幕鍵盤開啟時，提示移到鍵盤上方（模擬）', async ({ ap
 test('輸入、結果、複製與用詞開關，不必捲動就看得到', async ({ app }) => {
     await app.open();
     await app.input.fill('頭髮很長，後面的軟體網路。');
-    await expect(app.output).toHaveText('头发很长，后面的软体网路。');
+    await expect(app.output).toHaveValue('头发很长，后面的软体网路。');
     for (const part of [app.input, app.copyBtn, app.output, app.phraseLabel]) {
         await expect(part).toBeInViewport({ ratio: 1 });
     }

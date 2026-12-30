@@ -6,18 +6,40 @@
     'use strict';
 
     // DOM elements
-    const inputText = document.getElementById('inputText');
-    const outputText = document.getElementById('outputText');
-    const inputCount = document.getElementById('inputCount');
-    const outputCount = document.getElementById('outputCount');
+    const panels = document.querySelector('.panels');
     const convertBtn = document.getElementById('convertBtn');
     const clearBtn = document.getElementById('clearBtn');
-    const copyBtn = document.getElementById('copyBtn');
     const toast = document.getElementById('toast');
     const phraseToggle = document.getElementById('phraseToggle');
 
-    const PLACEHOLDER_TEXT = '轉換結果將顯示在這裡...';
-    const ENGINE_ERROR_TEXT = '❌ 轉換引擎載入失敗，請檢查網路連線（或廣告阻擋器）後重新整理頁面。';
+    // 兩側都可以編輯。最後輸入的那一側是原文（source），另一側是轉換結果
+    const createSide = (textId, countId, copyId) => {
+        const text = document.getElementById(textId);
+        return {
+            text,
+            count: document.getElementById(countId),
+            copyBtn: document.getElementById(copyId),
+            hint: text.placeholder, // 平常的提示文字
+            allowedLength: 0,       // 轉換結果可能超過字數上限，編輯時不可因此截斷
+            syncedScroll: null,
+            copiedTimer: null
+        };
+    };
+    const sides = {
+        tw: createSide('inputText', 'inputCount', 'copyTwBtn'),
+        cn: createSide('outputText', 'outputCount', 'copyBtn')
+    };
+    const otherSide = (side) => (side === 'tw' ? 'cn' : 'tw');
+    let source = 'tw';
+
+    const ENGINE_ERROR_TEXT = {
+        tw: '❌ 轉換引擎載入失敗，請檢查網路連線（或廣告阻擋器）後重新整理頁面。',
+        cn: '❌ 簡轉繁字典載入失敗，請檢查網路連線後，再按一次中間的轉換按鈕。'
+    };
+    const ENGINE_LOADING_TEXT = {
+        tw: '⏳ 載入轉換引擎中...',
+        cn: '⏳ 第一次使用簡轉繁，正在下載字典...'
+    };
     const IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
     const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
     const IS_TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
@@ -25,12 +47,14 @@
     // 加上千分位，例如 10,000
     const formatNumber = (n) => n.toLocaleString('en-US');
 
-    // OpenCC converter: Traditional (tw) → Simplified (cn)
-    //   tw  ：只轉換字形（軟體 → 软体）
-    //   twp ：同時轉換兩岸慣用詞（軟體 → 软件、網路 → 网络）
-    let converter = null;
-    let isConverterReady = false;
-    let engineFailed = false;
+    // 轉換引擎，以原文的語言為鍵：
+    //   tw（繁 → 簡）：開啟頁面時就載入
+    //   cn（簡 → 繁）：字典較大，第一次輸入簡體時才載入
+    // state：idle | loading | ready | failed
+    const engines = {
+        tw: { state: 'loading', lib: null },
+        cn: { state: 'idle', lib: null }
+    };
 
     // ── 兩岸用詞轉換開關（預設關閉，記住使用者的選擇）──
     const PHRASE_KEY = 'ttos_phrase_mode';
@@ -38,11 +62,29 @@
     try { phraseMode = localStorage.getItem(PHRASE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     phraseToggle.checked = phraseMode;
 
-    // OpenCC 1.4 的用詞字典中，這些條目會在日常句子裡誤配，因此排除：
-    //   行程 進程        ：旅遊行程 → 旅游进程、一行程式碼 → 一进程式码
-    //   執行檔 可執行文件：執行檔案 → 可执行文件案
+    // OpenCC 1.4 的用詞字典中，這些條目會在日常句子裡誤配，因此排除。
     // 升級 OpenCC 時請以 tests/conversion.spec.js 確認是否仍需要
-    const EXCLUDED_PHRASES = new Set(['行程 進程', '執行檔 可執行文件']);
+    const EXCLUDED_PHRASES = new Set([
+        // 繁 → 簡
+        '行程 進程',        // 旅遊行程 → 旅游进程、一行程式碼 → 一进程式码
+        '執行檔 可執行文件', // 執行檔案 → 可执行文件案
+        // 簡 → 繁：電腦用語，但字面在日常也很常用；不轉換時台灣讀者仍看得懂
+        '對象 物件',        // 结婚对象 → 結婚物件
+        '進程 程序',        // 历史进程 → 歷史程序
+        '支持 支援',        // 我支持你 → 我支援你
+        '運行 執行',        // 列车运行 → 列車執行
+        '循環 迴圈',        // 血液循环 → 血液迴圈
+        '函數 函式',        // 三角函数 → 三角函式
+        '菜單 選單',        // 餐厅菜单 → 餐廳選單
+        '窗口 視窗',        // 售票窗口 → 售票視窗
+        '指針 指標',        // 时钟指针 → 時鐘指標
+        '消息 訊息',        // 好消息 → 好訊息
+        '設備 裝置',        // 医疗设备 → 醫療裝置
+        '保存 儲存',        // 保存文物 → 儲存文物
+        '刷新 重新整理',    // 刷新纪录 → 重新整理紀錄
+        '發佈 釋出',        // 发布会 → 釋出會
+        '權限 許可權'       // 台灣也說權限
+    ]);
 
     // 字典是巢狀陣列，最內層為「原文 譯文|原文 譯文|…」格式的字串
     function withoutExcluded(dict) {
@@ -67,121 +109,187 @@
         };
     }
 
+    const ROUTES = {
+        tw: { glyph: { from: 'tw', to: 'cn' }, phrase: { from: 'twp', to: 'cn' }, phraseConfig: 'tw2sp' },
+        cn: { glyph: { from: 'cn', to: 'tw' }, phrase: { from: 'cn', to: 'twp' }, phraseConfig: 's2twp' }
+    };
+
     function createConverter(from) {
-        return limitIdc(from === 'twp'
-            ? OpenCC.ConverterFactory(withoutExcluded(OpenCC.Locale.from.twp), OpenCC.Locale.to.cn)
-            : OpenCC.Converter({ from, to: 'cn' }));
+        const { Converter, Locale } = engines[from].lib;
+        const route = ROUTES[from];
+        if (!phraseMode) return limitIdc(Converter(route.glyph));
+        // 直接改設定中的字典，再用官方的 Converter：保留它的斷詞，避免誤配跨詞的字
+        const config = Locale.configs[route.phraseConfig];
+        config.conversionChain = withoutExcluded(config.conversionChain);
+        return limitIdc(Converter(route.phrase));
     }
 
     const converterCache = {};
-    function buildConverter() {
-        const from = phraseMode ? 'twp' : 'tw';
-        if (!converterCache[from]) converterCache[from] = createConverter(from);
-        converter = converterCache[from];
+    function getConverter(from) {
+        const key = from + (phraseMode ? '-phrase' : '');
+        if (!converterCache[key]) converterCache[key] = createConverter(from);
+        return converterCache[key];
     }
 
-    // 轉換引擎由 index.html 的 <script id="openccScript" async> 從 CDN 載入（含 SRI）。
+    // 兩個引擎檔案都定義同一個全域變數 OpenCC，後載入的會蓋掉先載入的，
+    // 因此載入完成時要立即取用，並確認拿到的是需要的那一個
+    function takeEngine(from) {
+        const lib = window.OpenCC;
+        return lib && lib.Locale && lib.Locale.from[from] ? lib : null;
+    }
+
+    // 繁 → 簡引擎由 index.html 的 <script id="openccScript" async> 從 CDN 載入（含 SRI）。
     // 載入失敗時要立即告訴使用者，而不是永遠顯示「載入中」。
     const ENGINE_SLOW_MS = 10000;
+    const engineScript = document.getElementById('openccScript');
 
     function watchEngine() {
-        if (typeof OpenCC !== 'undefined') {
-            initConverter(); // 本檔執行前就已載入完成
+        if (takeEngine('tw')) {
+            engineReady('tw'); // 本檔執行前就已載入完成
             return;
         }
-        const script = document.getElementById('openccScript');
-        if (script) {
-            script.addEventListener('load', initConverter);
-            script.addEventListener('error', failEngine);
-        }
+        engineScript.addEventListener('load', () => engineReady('tw'));
+        engineScript.addEventListener('error', () => engineFailed('tw'));
         // 若腳本在本檔執行前就已失敗，error 事件已經錯過；
-        // window 的 load 事件會等所有 async 腳本結束，屆時仍未定義即視為失敗
+        // window 的 load 事件會等所有 async 腳本結束，屆時仍未就緒即視為失敗
         const checkAfterLoad = () => {
-            if (typeof OpenCC === 'undefined') failEngine();
-            else initConverter();
+            if (engines.tw.state === 'loading') engineReady('tw');
         };
         if (document.readyState === 'complete') checkAfterLoad();
         else window.addEventListener('load', checkAfterLoad);
 
         setTimeout(() => {
-            if (!isConverterReady && !engineFailed) {
+            if (engines.tw.state === 'loading') {
                 showToast('⏳ 轉換引擎載入較慢，請稍候或檢查網路連線', false, 4000);
             }
         }, ENGINE_SLOW_MS);
     }
 
-    function initConverter() {
-        if (isConverterReady) return;
-        if (typeof OpenCC === 'undefined') {
-            failEngine();
-            return;
-        }
+    // 簡 → 繁引擎：網址與 integrity 寫在 index.html，與另一個引擎放在一起方便升級
+    function loadReverseEngine() {
+        if (engines.cn.state === 'loading' || engines.cn.state === 'ready') return;
+        engines.cn.state = 'loading';
+        const script = document.createElement('script');
+        script.src = engineScript.dataset.reverseSrc;
+        script.integrity = engineScript.dataset.reverseIntegrity;
+        script.crossOrigin = 'anonymous';
+        script.addEventListener('load', () => engineReady('cn'));
+        script.addEventListener('error', () => {
+            script.remove(); // 之後可以重試
+            engineFailed('cn');
+        });
+        document.head.appendChild(script);
+    }
+
+    function engineReady(from) {
+        const engine = engines[from];
+        if (engine.state === 'ready') return;
         try {
-            buildConverter();
-            isConverterReady = true;
-            engineFailed = false;
+            engine.lib = takeEngine(from);
+            if (!engine.lib) throw new Error('OpenCC is not available');
+            getConverter(from);
+            engine.state = 'ready';
         } catch (error) {
             console.error('OpenCC init error:', error);
-            failEngine();
+            engineFailed(from);
             return;
         }
         // 引擎就緒前輸入的文字，現在補上轉換
-        if (inputText.value.trim()) convert();
+        if (source === from && sides[from].text.value.trim()) convert();
     }
 
-    function failEngine() {
-        if (engineFailed || isConverterReady) return;
-        engineFailed = true;
+    function engineFailed(from) {
+        const engine = engines[from];
+        if (engine.state === 'failed' || engine.state === 'ready') return;
+        engine.state = 'failed';
         // 已還原的上次結果仍然有效，不要用錯誤訊息蓋掉
-        if (inputText.value.trim() && !hasOutput()) showPlaceholder(ENGINE_ERROR_TEXT, true);
-        showToast('❌ 轉換引擎載入失敗，請檢查網路後重新整理', false, 5000);
+        if (source === from && sides[from].text.value.trim() && !hasResult()) {
+            showMessage(ENGINE_ERROR_TEXT[from], true);
+        }
+        if (from === 'tw') {
+            showToast('❌ 轉換引擎載入失敗，請檢查網路後重新整理', false, 5000);
+        } else {
+            // 另一側原本的文字已被清空，讓使用者能找回
+            showToast('❌ 簡轉繁字典載入失敗，請檢查網路', false, 8000, switchUndoAction());
+        }
     }
 
-    // 在結果區顯示提示文字（不是轉換結果，不可被複製）
-    function showPlaceholder(message, isError = false) {
-        const span = document.createElement('span');
-        span.className = isError ? 'placeholder-text is-error' : 'placeholder-text';
-        span.lang = 'zh-Hant';
-        span.textContent = message;
-        outputText.replaceChildren(span);
-        outputCount.textContent = '0 字';
+    // ── 兩側的內容 ───────────────────────────
+    function updateCount(side) {
+        const { text, count } = sides[side];
+        const len = text.value.length;
+        count.textContent = `${formatNumber(len)} 字`;
+        const { max, warning, optimal } = CHAR_LIMITS;
+        const isSource = side === source; // 上限只針對輸入的那一側
+        count.classList.toggle('limit', isSource && len >= max);                      // 紅
+        count.classList.toggle('danger', isSource && len > warning && len < max);     // 橙
+        count.classList.toggle('warning', isSource && len > optimal && len <= warning); // 黃
+    }
+
+    function setText(side, value) {
+        const target = sides[side];
+        target.text.value = value;
+        target.text.placeholder = target.hint;
+        target.text.classList.remove('is-error');
+        target.allowedLength = value.length;
+        updateCount(side);
+    }
+
+    // 在結果那一側顯示提示（以 placeholder 呈現，不是內容，不會被複製或轉換）
+    function showMessage(message, isError = false) {
+        const side = otherSide(source);
+        setText(side, '');
+        sides[side].text.placeholder = message;
+        sides[side].text.classList.toggle('is-error', isError);
+    }
+
+    function hasResult() {
+        return sides[otherSide(source)].text.value !== '';
+    }
+
+    function setSource(side) {
+        source = side;
+        panels.dataset.source = side; // 樣式依此決定箭頭方向與要突顯的複製按鈕
+        const label = side === 'tw' ? '轉換：繁體 → 簡體' : '轉換：簡體 → 繁體';
+        convertBtn.title = label;
+        convertBtn.setAttribute('aria-label', label);
     }
 
     // ── Conversion ──────────────────────────
     let debounceTimer = null;
 
-    // 回傳 true 表示確實產生了轉換結果
+    // 以原文那一側更新另一側。回傳 true 表示確實產生了轉換結果
     function convert() {
         clearTimeout(debounceTimer);
         debounceTimer = null;
-        const raw = inputText.value;
-        inputCount.textContent = `${formatNumber(raw.length)} 字`;
-        updateCharCountDisplay(raw.length);
+        const from = source;
+        const raw = sides[from].text.value;
+        updateCount(from);
 
         if (!raw.trim()) {
-            showPlaceholder(PLACEHOLDER_TEXT);
+            setText(otherSide(from), '');
             wipeStoredText(); // 手動刪光文字等同按「清除」
             return false;
         }
 
-        if (engineFailed || !isConverterReady) {
-            if (engineFailed) showPlaceholder(ENGINE_ERROR_TEXT, true);
-            else showPlaceholder('⏳ 載入轉換引擎中...');
+        if (engines[from].state !== 'ready') {
+            if (engines[from].state === 'idle') loadReverseEngine();
+            const failed = engines[from].state === 'failed';
+            showMessage(failed ? ENGINE_ERROR_TEXT[from] : ENGINE_LOADING_TEXT[from], failed);
             // 還不能轉換也要先保存原文，使用者依提示重新整理後才不會遺失
             saveToLocalStorage(raw, '');
             return false;
         }
 
         try {
-            const result = converter(raw);
-            outputText.textContent = result;
-            outputCount.textContent = `${formatNumber(result.length)} 字`;
-            syncOutputScroll();
+            const result = getConverter(from)(raw);
+            setText(otherSide(from), result);
+            syncScroll(from);
             saveToLocalStorage(raw, result);
             return true;
         } catch (error) {
             console.error('Conversion error:', error);
-            showPlaceholder('❌ 轉換失敗，請重試', true); // 不留下與輸入不符的舊結果
+            showMessage('❌ 轉換失敗，請重試', true); // 不留下與原文不符的舊結果
             showToast('❌ 轉換失敗，請重試');
             return false;
         }
@@ -192,34 +300,44 @@
         debounceTimer = setTimeout(convert, 80);
     }
 
-    // 讓結果區跟著輸入區捲動，輸入長文時才看得到對應的結果
-    function syncOutputScroll() {
-        const range = inputText.scrollHeight - inputText.clientHeight;
-        const ratio = range > 0 ? inputText.scrollTop / range : 0;
-        outputText.scrollTop = ratio * (outputText.scrollHeight - outputText.clientHeight);
+    // 兩側一起捲動，看長文時才能對照
+    function syncScroll(from) {
+        const a = sides[from].text;
+        const target = sides[otherSide(from)];
+        const b = target.text;
+        const range = a.scrollHeight - a.clientHeight;
+        const ratio = range > 0 ? a.scrollTop / range : 0;
+        b.scrollTop = ratio * (b.scrollHeight - b.clientHeight);
+        target.syncedScroll = b.scrollTop;
     }
-    inputText.addEventListener('scroll', syncOutputScroll, { passive: true });
+
+    function handleScroll(side) {
+        const { text, syncedScroll } = sides[side];
+        // 由程式捲動造成的事件不可再同步回去，否則兩側會互相拉扯
+        if (syncedScroll !== null && Math.abs(text.scrollTop - syncedScroll) < 2) return;
+        sides[side].syncedScroll = null;
+        syncScroll(side);
+    }
 
     // 使用者主動要求轉換（按鈕 / 快捷鍵）
     function explicitConvert() {
-        if (!inputText.value.trim()) {
+        const from = source;
+        const raw = sides[from].text.value;
+        if (!raw.trim()) {
             showToast('⚠️ 請先輸入要轉換的文字');
             return false;
         }
+        if (from === 'cn' && engines.cn.state === 'failed') loadReverseEngine(); // 重試
         if (convert()) {
-            addToHistory(inputText.value, outputText.textContent);
+            addToHistory(raw, sides[otherSide(from)].text.value);
             return true;
         }
-        if (engineFailed) {
+        if (engines[from].state === 'failed') {
             showToast('❌ 轉換引擎載入失敗，請重新整理頁面');
-        } else if (!isConverterReady) {
+        } else if (engines[from].state === 'loading') {
             showToast('⏳ 轉換引擎載入中，完成後會自動轉換');
         }
         return false;
-    }
-
-    function hasOutput() {
-        return !outputText.querySelector('.placeholder-text') && outputText.textContent.length > 0;
     }
 
     // ── 優化1: 增強鍵盤快捷鍵 ───────────────
@@ -228,8 +346,8 @@
         list: [
             { keys: `${MOD_KEY}+Enter`, desc: '快速轉換' },
             { keys: `${MOD_KEY}+K`, desc: '清除全部（可用 ' + MOD_KEY + '+Z 復原）' },
-            { keys: 'Esc', desc: '清除全部（游標在輸入框時）' },
-            { keys: `${MOD_KEY}+C`, desc: '複製全部結果（焦點在結果區且未選取文字時）' },
+            { keys: 'Esc', desc: '清除全部（游標在文字框時）' },
+            { keys: `${MOD_KEY}+C`, desc: '複製全部結果（游標在結果那一側且未選取文字時）' },
             { keys: `${MOD_KEY}+/`, desc: '顯示快捷鍵說明' }
         ]
     };
@@ -263,19 +381,19 @@
         }
 
         // Ctrl+Z / Cmd+Z：在剛清除後復原
-        if (strictMod && key === 'z' && lastCleared !== null && inputText.value === '') {
+        if (strictMod && key === 'z' && undoState && undoState.kind === 'clear') {
             e.preventDefault();
-            undoClear();
+            undo();
             return;
         }
 
-        // Ctrl+C 且焦點在結果區、沒有選取文字時：複製全部
+        // Ctrl+C 且焦點在結果那一側、沒有選取文字時：複製全部
         // （有選取時保留瀏覽器原生行為，只複製選取的部分）
-        if (strictMod && key === 'c' && document.activeElement === outputText) {
-            const sel = window.getSelection();
-            if (!sel || sel.isCollapsed || !sel.toString()) {
+        const target = sides[otherSide(source)];
+        if (strictMod && key === 'c' && document.activeElement === target.text) {
+            if (target.text.selectionStart === target.text.selectionEnd) {
                 e.preventDefault();
-                copyBtn.click();
+                target.copyBtn.click();
                 trackShortcut('copy');
             }
             return;
@@ -289,8 +407,9 @@
             return;
         }
 
-        // Escape: Clear (when focused on input)
-        if (key === 'escape' && document.activeElement === inputText && inputText.value) {
+        // Escape: Clear (when focused on either side)
+        if (key === 'escape' && document.activeElement.value
+            && (document.activeElement === sides.tw.text || document.activeElement === sides.cn.text)) {
             e.preventDefault();
             clearAll();
         }
@@ -316,15 +435,17 @@
 
     // 內容沒變就沿用原本的時間：還原後的自動重新轉換不應讓 24 小時期限重新起算
     let savedInput = null;
+    let savedSource = null;
     let savedAt = 0;
 
     function saveToLocalStorage(input, output) {
-        if (input !== savedInput) {
+        if (input !== savedInput || source !== savedSource) {
             savedInput = input;
+            savedSource = source;
             savedAt = Date.now();
         }
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ input, output, timestamp: savedAt }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ input, output, from: source, timestamp: savedAt }));
         } catch (e) {
             console.warn('LocalStorage save failed:', e);
         }
@@ -376,17 +497,14 @@
                 return;
             }
             // 使用者已經開始輸入（或瀏覽器自動回填），不要覆蓋
-            if (inputText.value) return;
+            if (sides.tw.text.value || sides.cn.text.value) return;
 
+            setSource(data.from === 'cn' ? 'cn' : 'tw'); // 舊版保存的資料沒有 from，都是繁 → 簡
             savedInput = data.input;
+            savedSource = source;
             savedAt = data.timestamp;
-            inputText.value = data.input;
-            if (typeof data.output === 'string' && data.output) {
-                outputText.textContent = data.output;
-                outputCount.textContent = `${formatNumber(data.output.length)} 字`;
-            }
-            inputCount.textContent = `${formatNumber(inputText.value.length)} 字`;
-            updateCharCountDisplay(inputText.value.length);
+            setText(source, data.input);
+            if (typeof data.output === 'string') setText(otherSide(source), data.output);
 
             const ageText = formatAge(Date.now() - data.timestamp);
             showToast(ageText === '剛剛' ? '♻️ 已恢復上次的內容' : `♻️ 已恢復 ${ageText}的內容`);
@@ -399,7 +517,7 @@
     // 內容不是由使用者輸入而來時（還原保存、瀏覽器自動回填表單），讓結果與字數跟上
     function syncRestoredInput() {
         phraseToggle.checked = phraseMode;
-        if (inputText.value && (isConverterReady || !hasOutput())) convert();
+        if (sides[source].text.value && (engines[source].state === 'ready' || !hasResult())) convert();
     }
 
     // 只在「使用了結果」時記錄（複製、按鈕或快捷鍵轉換），不再記錄打字過程中的每個中間狀態
@@ -410,6 +528,7 @@
             const entry = {
                 input: clip(input, 100), // First 100 chars only
                 output: clip(output, 100),
+                from: source,
                 timestamp: Date.now(),
                 inputLength: input.length,
                 outputLength: output.length
@@ -459,11 +578,12 @@
     let pasteNoticePending = false;
 
     // 貼上超過上限時，瀏覽器會依 maxlength 靜默截斷：明確告知使用者被截掉了多少字
-    inputText.addEventListener('paste', (e) => {
+    function handlePaste(side, e) {
+        const { text } = sides[side];
         const data = (e.clipboardData && e.clipboardData.getData('text')) || '';
         const pasted = data.replace(/\r\n?/g, '\n');
-        const selected = inputText.selectionEnd - inputText.selectionStart;
-        const room = CHAR_LIMITS.max - (inputText.value.length - selected);
+        const selected = text.selectionEnd - text.selectionStart;
+        const room = CHAR_LIMITS.max - (text.value.length - selected);
         const overflow = pasted.length - Math.max(0, room);
         if (overflow > 0) {
             pasteNoticePending = true;
@@ -473,31 +593,34 @@
                 showToast(`🛑 超過 ${formatNumber(CHAR_LIMITS.max)} 字上限，貼上內容的最後 ${formatNumber(overflow)} 字未加入`, false, 4500);
             }, 0);
         }
-    });
+    }
 
     // 已滿時瀏覽器會直接擋下輸入且不觸發 input 事件：告知使用者為什麼打不進去
-    inputText.addEventListener('beforeinput', (e) => {
+    function handleBeforeInput(side, e) {
+        const { text } = sides[side];
         if (e.isComposing || !/^insert(Text|LineBreak|FromDrop)$/.test(e.inputType)) return;
-        const selected = inputText.selectionEnd - inputText.selectionStart;
-        if (inputText.value.length - selected >= CHAR_LIMITS.max) {
+        const selected = text.selectionEnd - text.selectionStart;
+        if (text.value.length - selected >= CHAR_LIMITS.max) {
             showToast(`🛑 已達字數上限 ${formatNumber(CHAR_LIMITS.max)} 字`);
         }
-    });
+    }
 
-    function handleInput(e) {
-        if (lastCleared !== null) {
-            forgetCleared(); // 使用者已開始新的輸入，清除的內容不再可復原
+    function handleInput(side, e) {
+        if (undoState && undoState.kind === 'clear') {
+            forgetUndo(); // 使用者已開始新的輸入，清除的內容不再可復原
             hideToast();
         }
+        if (side !== source) switchSource(side);
 
+        const { text, allowedLength } = sides[side];
         // Hard limit（maxlength 之外的保險）。輸入法組字中不可改寫內容，
         // 否則會把注音符號留在文章裡、選好的字反而消失；等組字結束再檢查
-        if (!e.isComposing && inputText.value.length > CHAR_LIMITS.max) {
-            inputText.value = clip(inputText.value, CHAR_LIMITS.max);
-        }
-        const len = inputText.value.length;
+        const limit = Math.max(CHAR_LIMITS.max, allowedLength);
+        if (!e.isComposing && text.value.length > limit) text.value = clip(text.value, limit);
+        const len = text.value.length;
+        if (!e.isComposing) sides[side].allowedLength = len;
 
-        updateCharCountDisplay(len);
+        updateCount(side);
 
         if (pasteNoticePending) {
             // 截斷提示由 paste 處理器顯示
@@ -520,54 +643,82 @@
         debouncedConvert();
     }
 
-    inputText.addEventListener('input', handleInput);
-    inputText.addEventListener('compositionend', handleInput);
-
-    function updateCharCountDisplay(len) {
-        const { max, warning, optimal } = CHAR_LIMITS;
-        inputCount.classList.toggle('limit', len >= max);                      // 紅
-        inputCount.classList.toggle('danger', len > warning && len < max);     // 橙
-        inputCount.classList.toggle('warning', len > optimal && len <= warning); // 黃
+    for (const side of ['tw', 'cn']) {
+        const { text, copyBtn } = sides[side];
+        text.addEventListener('paste', (e) => handlePaste(side, e));
+        text.addEventListener('beforeinput', (e) => handleBeforeInput(side, e));
+        text.addEventListener('input', (e) => handleInput(side, e));
+        text.addEventListener('compositionend', (e) => handleInput(side, e));
+        text.addEventListener('scroll', () => handleScroll(side), { passive: true });
+        copyBtn.addEventListener('click', () => copySide(side));
     }
 
-    // ── Clear（可復原）────────────────────────
-    const UNDO_MS = 60000; // 逾時後不再保留已清除的文字，避免在共用電腦上被他人找回
-    let lastCleared = null;
+    // 準備在空白的簡體側輸入：先開始下載字典，縮短等待
+    sides.cn.text.addEventListener('focus', () => {
+        if (!sides.tw.text.value && !sides.cn.text.value) loadReverseEngine();
+    });
+
+    // ── 復原：清除，以及改在另一側輸入 ─────────
+    const UNDO_MS = 60000; // 逾時後不再保留文字，避免在共用電腦上被他人找回
+    let undoState = null;  // { kind: 'clear' | 'switch', side, text }
     let undoTimer = null;
 
-    function forgetCleared() {
+    function rememberUndo(kind, side, text) {
         clearTimeout(undoTimer);
-        lastCleared = null;
+        undoState = { kind, side, text };
+        undoTimer = setTimeout(forgetUndo, UNDO_MS);
     }
 
-    function clearAll() {
-        const previous = inputText.value;
-        inputText.value = '';
-        limitWarningShown = false;
-        convert(); // 重設結果與字數，並刪除保存的內容
-        focusInput();
-
-        if (previous) {
-            forgetCleared();
-            lastCleared = previous;
-            undoTimer = setTimeout(forgetCleared, UNDO_MS);
-            showToast(IS_TOUCH ? '🧹 已清除' : `🧹 已清除 · 按 ${MOD_KEY}+Z 可復原`, false, 6000,
-                { label: '復原', onClick: undoClear });
-        }
+    function forgetUndo() {
+        clearTimeout(undoTimer);
+        undoState = null;
     }
 
-    function undoClear() {
-        if (lastCleared === null) return;
-        inputText.value = lastCleared;
-        forgetCleared();
-        focusInput();
+    function undo() {
+        if (!undoState) return;
+        const { side, text } = undoState;
+        forgetUndo();
+        setSource(side);
+        setText(side, text);
+        focusSource();
         convert();
         showToast('↩️ 已復原');
     }
 
+    // 使用者改在另一側輸入：原本的原文會被新的轉換結果取代，提供復原
+    function switchSource(side) {
+        const previousSide = source;
+        const previousText = sides[previousSide].text.value;
+        setSource(side);
+        updateCount(previousSide);
+        if (previousText.trim()) {
+            rememberUndo('switch', previousSide, previousText);
+            showToast(side === 'cn' ? '🔄 已改為簡體 → 繁體' : '🔄 已改為繁體 → 簡體', false, 8000, switchUndoAction());
+        }
+    }
+
+    function switchUndoAction() {
+        return undoState && undoState.kind === 'switch' ? { label: '復原', onClick: undo } : null;
+    }
+
+    function clearAll() {
+        const previous = sides[source].text.value;
+        setText(source, '');
+        limitWarningShown = false;
+        convert(); // 清空另一側，並刪除保存的內容
+        forgetUndo();
+        focusSource();
+
+        if (previous) {
+            rememberUndo('clear', source, previous);
+            showToast(IS_TOUCH ? '🧹 已清除' : `🧹 已清除 · 按 ${MOD_KEY}+Z 可復原`, false, 6000,
+                { label: '復原', onClick: undo });
+        }
+    }
+
     // 觸控裝置上聚焦會彈出螢幕鍵盤，遮住底部的「復原」按鈕
-    function focusInput() {
-        if (!IS_TOUCH) inputText.focus();
+    function focusSource() {
+        if (!IS_TOUCH) sides[source].text.focus();
     }
 
     // ── Events ──────────────────────────────
@@ -580,15 +731,17 @@
     clearBtn.addEventListener('click', clearAll);
 
     // ── Copy to clipboard ───────────────────
-    copyBtn.addEventListener('click', async () => {
+    async function copySide(side) {
+        const isResult = side !== source;
         // 若輸入後還在 debounce 中，先完成轉換，避免複製到舊結果
-        if (inputText.value.trim() && (isConverterReady || debounceTimer)) convert();
+        if (isResult && sides[source].text.value.trim()
+            && (engines[source].state === 'ready' || debounceTimer)) convert();
 
-        // 先記下原文：等待剪貼簿期間使用者可能已修改輸入
-        const source = inputText.value;
+        // 先記下內容：等待剪貼簿期間使用者可能已修改
+        const original = sides[source].text.value;
         const wipesBefore = wipeCount;
-        const text = outputText.textContent;
-        if (!text || !hasOutput()) {
+        const text = sides[side].text.value;
+        if (!text) {
             showToast('⚠️ 沒有可複製的內容');
             return;
         }
@@ -603,14 +756,14 @@
 
         if (ok) {
             showToast('✅ 已複製到剪貼簿', true);
-            setCopiedState(true);
+            setCopiedState(side, true);
             // 等待期間已清除的話，不可再把內容寫回歷史
-            if (wipeCount === wipesBefore) addToHistory(source, text);
+            if (isResult && wipeCount === wipesBefore) addToHistory(original, text);
             trackEvent('copy', { length: text.length });
         } else {
             showToast('❌ 複製失敗，請手動選取複製');
         }
-    });
+    }
 
     function fallbackCopy(text) {
         const previousFocus = document.activeElement;
@@ -631,19 +784,14 @@
         return ok;
     }
 
-    let copiedTimer = null;
-
-    function setCopiedState(on) {
-        const iconCopy = copyBtn.querySelector('.icon-copy');
-        const iconCheck = copyBtn.querySelector('.icon-check');
-        const label = copyBtn.querySelector('.copy-label');
-
-        clearTimeout(copiedTimer);
+    function setCopiedState(side, on) {
+        const { copyBtn } = sides[side];
+        clearTimeout(sides[side].copiedTimer);
         copyBtn.classList.toggle('copied', on);
-        iconCopy.classList.toggle('is-hidden', on);
-        iconCheck.classList.toggle('is-hidden', !on);
-        label.textContent = on ? '已複製' : '複製';
-        if (on) copiedTimer = setTimeout(() => setCopiedState(false), 2000);
+        copyBtn.querySelector('.icon-copy').classList.toggle('is-hidden', on);
+        copyBtn.querySelector('.icon-check').classList.toggle('is-hidden', !on);
+        copyBtn.querySelector('.copy-label').textContent = on ? '已複製' : '複製';
+        if (on) sides[side].copiedTimer = setTimeout(() => setCopiedState(side, false), 2000);
     }
 
     // ── Toast notification ──────────────────
@@ -687,18 +835,10 @@
         phraseMode = phraseToggle.checked;
         try { localStorage.setItem(PHRASE_KEY, phraseMode ? '1' : '0'); } catch (e) { /* ignore */ }
 
-        if (isConverterReady) {
-            try {
-                buildConverter();
-            } catch (error) {
-                console.error('OpenCC init error:', error);
-                showToast('❌ 切換失敗，請重新整理頁面');
-                return;
-            }
-            if (inputText.value) convert();
-        }
+        if (sides[source].text.value) convert();
+        const examples = source === 'tw' ? '軟體→软件、網路→网络' : '软件→軟體、网络→網路';
         showToast(phraseMode
-            ? '🔁 已開啟兩岸用詞轉換：軟體→软件、網路→网络（可能改變原意，請校對）'
+            ? `🔁 已開啟兩岸用詞轉換：${examples}（可能改變原意，請校對）`
             : '🔤 已關閉兩岸用詞轉換：只轉換字形', false, 3500);
     });
 
@@ -714,6 +854,7 @@
     }
 
     // ── Initialize ──────────────────────────
+    setSource('tw');
     watchEngine();
 
     function init() {
@@ -748,7 +889,7 @@
             syncRestoredInput();
         } else if (savedInput !== null && !isFresh(savedAt)) {
             // 從快取恢復時畫面與狀態都還在，不必重新轉換或保存，但過期的內容要清掉
-            inputText.value = '';
+            setText(source, '');
             convert();
         }
     });
@@ -756,12 +897,12 @@
     // 離開頁面時，把還在等待（debounce）的最後一次變更存好或刪除
     window.addEventListener('pagehide', () => {
         if (debounceTimer) convert();
-        forgetCleared();
+        forgetUndo();
     });
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.4.0',
+        version: '1.5.0',
         getHistory,
         clearHistory,
         shortcuts

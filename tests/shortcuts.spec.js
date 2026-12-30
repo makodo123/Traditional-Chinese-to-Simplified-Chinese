@@ -10,7 +10,7 @@ test('Ctrl+Enter 轉換、Ctrl+K 清除、Ctrl+Z 復原、Esc 清除', async ({ 
     await expect(app.input).toHaveValue('');
     await page.keyboard.press('Control+z');
     await expect(app.input).toHaveValue('後面');
-    await expect(app.output).toHaveText('后面');
+    await expect(app.output).toHaveValue('后面');
     await page.keyboard.press('Escape');
     await expect(app.input).toHaveValue('');
 });
@@ -29,17 +29,12 @@ test('Ctrl+/ 顯示說明', async ({ app, page }) => {
 test('結果區 Ctrl+C：沒有選取時複製全部，有選取時交給瀏覽器', async ({ app, page }) => {
     await app.open();
     await app.input.fill('後面頭髮');
-    await expect(app.output).toHaveText('后面头发');
+    await expect(app.output).toHaveValue('后面头发');
     await app.output.focus();
     expect(await app.dispatchKey({ key: 'c', ctrlKey: true })).toBe(true);
     await expect.poll(() => app.copied()).toEqual(['后面头发']);
     await page.evaluate(() => {
-        const range = document.createRange();
-        const text = document.getElementById('outputText').firstChild;
-        range.setStart(text, 0);
-        range.setEnd(text, 2);
-        getSelection().removeAllRanges();
-        getSelection().addRange(range);
+        document.getElementById('outputText').setSelectionRange(0, 2);
     });
     expect(await app.dispatchKey({ key: 'c', ctrlKey: true })).toBe(false);
     expect(await app.copied()).toHaveLength(1);

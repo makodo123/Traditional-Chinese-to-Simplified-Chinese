@@ -262,84 +262,72 @@ body {
 }
 
 .btn-copy {
-    /* 主要操作：有結果時以實心按鈕突顯 */
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    border-color: var(--border);
     padding: 0.45rem 0.95rem;
-}
-
-.btn-copy:hover {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-    color: var(--on-accent);
-}
-
-.btn-copy.copied {
-    background: var(--success);
-    border-color: var(--success);
-    color: var(--on-accent);
 }
 
 .copy-label {
     font-weight: 600;
 }
 
-/* 沒有可複製的內容時降為次要樣式（不支援 :has 的瀏覽器維持實心） */
-.panel-output:has(.placeholder-text) .btn-copy {
-    background: transparent;
-    border-color: var(--border);
-    color: var(--text-muted);
+/* 主要操作：以實心按鈕突顯「轉換結果」那一側的複製；沒有內容時維持次要樣式 */
+.panels[data-source="tw"] .panel-output:not(:has(textarea:placeholder-shown)) .btn-copy,
+.panels[data-source="cn"] .panel-input:not(:has(textarea:placeholder-shown)) .btn-copy {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
 }
 
-/* 沒有內容時不需要「清除」；保留位置以免版面跳動 */
-.panel-input:has(textarea:placeholder-shown) .btn-clear {
+.panels[data-source="tw"] .panel-output:not(:has(textarea:placeholder-shown)) .btn-copy:hover,
+.panels[data-source="cn"] .panel-input:not(:has(textarea:placeholder-shown)) .btn-copy:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.panels[data-source] .panel:not(:has(textarea:placeholder-shown)) .btn-copy.copied {
+    background: var(--success);
+    border-color: var(--success);
+    color: var(--on-accent);
+}
+
+/* 兩側都沒有內容時不需要「清除」；保留位置以免版面跳動 */
+.panels:not(:has(textarea:not(:placeholder-shown))) .btn-clear {
     visibility: hidden;
 }
 
-/* === Textarea & Output === */
-textarea,
-.output-area {
+/* === Textarea === */
+textarea {
     flex: 1;
+    width: 100%;
     min-height: 0;
     padding: 1.25rem;
+    font-family: var(--font-tc);
     font-size: 1.0625rem;
     line-height: 1.8;
     color: var(--text);
     background: transparent;
+    border: none;
+    outline: none;
     resize: none;
     overflow-y: auto;
 }
 
-textarea {
-    border: none;
-    outline: none;
-    font-family: var(--font-tc);
-    width: 100%;
+textarea[lang="zh-Hans"] {
+    font-family: var(--font-sc);
 }
 
 textarea::placeholder {
     color: var(--text-placeholder);
+    font-family: var(--font-tc);
 }
 
-.output-area {
-    font-family: var(--font-sc);
-    user-select: text;
-    white-space: pre-wrap; /* 保留原文的換行與空白 */
-    word-break: break-word;
+/* 引擎載入失敗等訊息也以 placeholder 呈現，需要更清楚 */
+textarea.is-error::placeholder {
+    color: var(--text);
 }
 
 .is-hidden {
     display: none !important;
-}
-
-.placeholder-text {
-    color: var(--text-placeholder);
-    font-family: var(--font-tc);
-}
-
-.placeholder-text.is-error {
-    color: var(--text);
 }
 
 .visually-hidden {
@@ -413,6 +401,11 @@ textarea::placeholder {
     color: var(--on-accent);
     box-shadow: 0 0 20px var(--accent-glow);
     transform: scale(1.08);
+}
+
+/* 箭頭指向轉換結果那一側 */
+.panels[data-source="cn"] .btn-convert svg {
+    transform: rotate(180deg);
 }
 
 .btn-convert:active {
@@ -499,24 +492,20 @@ textarea::placeholder {
 }
 
 /* === Scrollbar === */
-textarea::-webkit-scrollbar,
-.output-area::-webkit-scrollbar {
+textarea::-webkit-scrollbar {
     width: 6px;
 }
 
-textarea::-webkit-scrollbar-track,
-.output-area::-webkit-scrollbar-track {
+textarea::-webkit-scrollbar-track {
     background: transparent;
 }
 
-textarea::-webkit-scrollbar-thumb,
-.output-area::-webkit-scrollbar-thumb {
+textarea::-webkit-scrollbar-thumb {
     background: var(--border);
     border-radius: 3px;
 }
 
-textarea::-webkit-scrollbar-thumb:hover,
-.output-area::-webkit-scrollbar-thumb:hover {
+textarea::-webkit-scrollbar-thumb:hover {
     background: var(--border-active);
 }
 
@@ -557,8 +546,7 @@ textarea::-webkit-scrollbar-thumb:hover,
         padding: 0.3rem 1rem;
     }
 
-    textarea,
-    .output-area {
+    textarea {
         min-height: max(130px, 24dvh);
         max-height: 50dvh;
         padding: 0.9rem 1rem;
@@ -596,11 +584,19 @@ textarea::-webkit-scrollbar-thumb:hover,
     .btn-convert svg {
         transform: rotate(90deg);
     }
+
+    .panels[data-source="cn"] .btn-convert svg {
+        transform: rotate(-90deg);
+    }
 }
 
 /* 極窄畫面：避免字數與中間的按鈕重疊 */
 @media (max-width: 340px) {
     .char-limit {
+        display: none;
+    }
+
+    .btn-clear svg {
         display: none;
     }
 }
@@ -629,11 +625,6 @@ textarea::-webkit-scrollbar-thumb:hover,
 textarea:focus-visible {
     outline: 1px solid var(--accent); /* 不用 box-shadow：高對比模式會移除 */
     outline-offset: -1px;
-}
-
-/* 外框會被 .panels 的 overflow: hidden 裁掉，改畫在內側 */
-.output-area:focus-visible {
-    outline-offset: -2px;
 }
 
 /* 字數限制提示 */
@@ -696,8 +687,7 @@ textarea:focus-visible {
 }
 
 /* 優化滾動條 (Firefox) */
-textarea,
-.output-area {
+textarea {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
 }
