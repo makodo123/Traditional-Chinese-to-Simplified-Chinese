@@ -3,11 +3,17 @@ const path = require('path');
 const { test: base, expect } = require('@playwright/test');
 
 // 與網站使用的 CDN 檔案相同（site.spec.js 會驗證雜湊一致），因此測試不依賴外部網路
-const ENGINE_PATH = path.join(__dirname, '..', 'node_modules', 'opencc-js', 'dist', 'umd', 't2cn.js');
-const ENGINE = fs.readFileSync(ENGINE_PATH, 'utf8');
+const engine = (file) => {
+    const filePath = path.join(__dirname, '..', 'node_modules', 'opencc-js', 'dist', 'umd', file);
+    return {
+        path: filePath,
+        url: `https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/${file}`,
+        body: fs.readFileSync(filePath, 'utf8'),
+    };
+};
+const FORWARD = engine('t2cn.js'); // 繁 → 簡，開啟頁面時載入
+const REVERSE = engine('cn2t.js'); // 簡 → 繁，需要時才載入
 
-const ENGINE_URL = 'https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/t2cn.js';
-const PLACEHOLDER = '轉換結果將顯示在這裡...';
 const SAVED_KEY = 'ttos_last_conversion';
 const DEBOUNCE_WAIT = 200; // 大於 script.js 的 80 ms debounce，用於「確認沒有發生」的檢查
 
@@ -16,17 +22,21 @@ class App {
         this.page = page;
         this.input = page.locator('#inputText');
         this.output = page.locator('#outputText');
+        this.panels = page.locator('.panels');
         this.inputCount = page.locator('#inputCount');
         this.outputCount = page.locator('#outputCount');
         this.convertBtn = page.locator('#convertBtn');
         this.clearBtn = page.locator('#clearBtn');
-        this.copyBtn = page.locator('#copyBtn');
+        this.copyBtn = page.locator('#copyBtn'); // 簡體側
+        this.copyTwBtn = page.locator('#copyTwBtn'); // 繁體側
         this.toast = page.locator('#toast');
         this.undoBtn = page.locator('.toast-action');
         this.phraseSwitch = page.locator('#phraseToggle');
         this.phraseLabel = page.locator('.phrase-toggle');
         this.engine = 'ok'; // ok | fail | tampered
+        this.reverseEngine = 'ok';
         this.engineDelay = 0;
+        this.reverseDelay = 0;
         this.requests = []; // 對外部網站的請求
         this.errors = [];
         page.on('pageerror', (e) => this.errors.push(e.message));
@@ -37,12 +47,16 @@ class App {
 
     async setup() {
         await this.page.route('https://cdn.jsdelivr.net/**', async (route) => {
-            if (this.engineDelay) await new Promise((r) => setTimeout(r, this.engineDelay));
-            if (this.engine === 'fail') return route.abort();
+            const isReverse = route.request().url() === REVERSE.url;
+            const delay = isReverse ? this.reverseDelay : this.engineDelay;
+            if (delay) await new Promise((r) => setTimeout(r, delay));
+            const state = isReverse ? this.reverseEngine : this.engine;
+            if (state === 'fail') return route.abort();
+            const { body } = isReverse ? REVERSE : FORWARD;
             return route.fulfill({
                 contentType: 'text/javascript',
                 headers: { 'access-control-allow-origin': '*' },
-                body: this.engine === 'tampered' ? `${ENGINE}\n// tampered` : ENGINE,
+                body: state === 'tampered' ? `${body}\n// tampered` : body,
             });
         });
         // 固定平台，讓結果不受執行測試的作業系統影響
@@ -75,8 +89,8 @@ class App {
     }
 
     // 直接設定內容並觸發 input：用於長文，避免逐字輸入
-    async setText(text) {
-        await this.input.evaluate((el, t) => {
+    async setText(text, side = this.input) {
+        await side.evaluate((el, t) => {
             el.value = t;
             el.dispatchEvent(new Event('input', { bubbles: true }));
         }, text);
@@ -120,4 +134,4 @@ const savedEntry = (input, output, ageMs = 600000) => ({
     [SAVED_KEY]: JSON.stringify({ input, output, timestamp: Date.now() - ageMs }),
 });
 
-module.exports = { test, expect, savedEntry, ENGINE_PATH, ENGINE_URL, PLACEHOLDER, SAVED_KEY, HOUR: 3600000 };
+module.exports = { test, expect, savedEntry, FORWARD, REVERSE, SAVED_KEY, HOUR: 3600000 };

@@ -1,9 +1,9 @@
 # 繁簡轉換器
 
-線上繁體中文轉簡體中文工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
+線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.4.0-informational)
+![Version](https://img.shields.io/badge/version-1.5.0-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -11,16 +11,16 @@
 <a href="https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-light.png">
-    <img src="docs/screenshot.png" alt="繁簡轉換器畫面：左側輸入繁體中文，右側即時顯示簡體中文">
+    <img src="docs/screenshot.png" alt="繁簡轉換器畫面：左側為繁體中文，右側為簡體中文，兩側都可以輸入">
   </picture>
 </a>
 
-> **In English:** a Traditional-to-Simplified Chinese converter that runs entirely in your browser, with optional conversion of Taiwan vocabulary to Mainland usage. The interface is in Traditional Chinese.
+> **In English:** a two-way Traditional/Simplified Chinese converter that runs entirely in your browser, with optional conversion between Taiwan and Mainland vocabulary. The interface is in Traditional Chinese.
 
 ## 特色
 
-- **即時轉換**：邊輸入邊轉換，不必按按鈕，保留原文的換行與空白
-- **兩岸用詞轉換**：可選擇只轉字形，或把慣用詞也換成大陸用詞（軟體 → 软件）
+- **雙向即時轉換**：在繁體或簡體任一側輸入，另一側即時更新，保留原文的換行與空白
+- **兩岸用詞轉換**：可選擇只轉字形，或連同慣用詞一起轉換（軟體 ⇄ 软件），兩個方向都適用
 - **一鍵複製**，也可以全程使用鍵盤操作
 - **自動保存**：24 小時內重新開啟，會恢復上次的內容
 - **清除可復原**：1 分鐘內可按「復原」或 `Ctrl + Z` 找回
@@ -30,16 +30,19 @@
 
 ## 使用方式
 
-1. 在「繁體中文」欄位輸入或貼上文字（電腦在左側，手機在上方）
-2. 「简体中文」欄位會即時顯示結果
-3. 需要大陸慣用詞時，開啟結果欄右下角的 **兩岸用詞轉換**
-4. 按 **複製**
+1. 在「繁體中文」或「简体中文」欄位輸入或貼上文字，另一側會即時顯示結果
+2. 需要連同慣用詞一起轉換時，開啟右下角的 **兩岸用詞轉換**
+3. 按結果那一側的 **複製**（以藍色標示）
+
+轉換方向以最後輸入的那一側為準，中間的箭頭會指向結果。改在另一側輸入時，原本的文字會被新的結果取代，可按提示中的 **復原** 找回。
 
 單次最多 10,000 字，換行與標點都計入，emoji 與部分罕用字會算 2 字以上。貼上超過上限的文字時會截斷，並告知有多少字未加入。
 
 ## 轉換說明
 
-使用 [OpenCC](https://github.com/BYVoid/OpenCC) 將台灣正體轉為大陸簡體。
+使用 [OpenCC](https://github.com/BYVoid/OpenCC) 在台灣正體與大陸簡體之間轉換。
+
+### 繁體 → 簡體
 
 | 原文 | 只轉字形（預設） | 開啟兩岸用詞轉換 |
 |------|------------------|------------------|
@@ -51,11 +54,26 @@
 | 影片 | 影片 | 视频 |
 | 介面 | 介面 | 界面 |
 
+### 簡體 → 繁體
+
+| 原文 | 只轉字形（預設） | 開啟兩岸用詞轉換 |
+|------|------------------|------------------|
+| 头发、后面 | 頭髮、後面 | 頭髮、後面 |
+| 软件 | 軟件 | 軟體 |
+| 网络 | 網絡 | 網路 |
+| 信息 | 信息 | 資訊 |
+| 文件夹 | 文件夾 | 資料夾 |
+
+簡轉繁的字典較大（約 350 KB），第一次輸入簡體中文時才會下載。
+
+### 注意事項
+
 轉換結果可能需要校對：
 
 - 用詞轉換可能改變原意，例如指電影的「影片」也會變成「视频」
 - 部分字詞受字典限制，例如「甚麼」會轉成「甚么」，「妳」會維持原樣
-- 只支援繁體轉簡體，不會轉換「」等標點符號
+- 簡體字常對應多個繁體字，簡轉繁較容易出錯，例如「程序」一律轉成「程式」，法律上的「程序」需自行改回
+- 不會轉換「」等標點符號
 
 ## 鍵盤快捷鍵
 
@@ -67,19 +85,19 @@ Mac 請將 `Ctrl` 換成 `⌘`。
 | `Ctrl + K` | 清除全部 |
 | `Esc` | 清除全部（游標在輸入欄位時） |
 | `Ctrl + Z` | 復原剛才的清除（1 分鐘內） |
-| `Ctrl + C` | 複製全部結果（焦點在結果欄且未選取文字時） |
+| `Ctrl + C` | 複製全部結果（游標在結果那一側且未選取文字時） |
 | `Ctrl + /` | 顯示快捷鍵說明 |
 
 使用注音、倉頡、拼音等輸入法選字時不會觸發快捷鍵，按 `Esc` 取消選字不會清空內容。
 
 ## 隱私與安全
 
-- **文字不會上傳**：唯一的外部連線是向 jsDelivr 下載 OpenCC，網址固定，與輸入內容無關
+- **文字不會上傳**：唯一的外部連線是向 jsDelivr 下載 OpenCC 的兩個檔案，網址固定，與輸入內容無關
 - **只保存在你的瀏覽器**：上次的內容，以及最近 10 筆「複製」或「手動轉換」的記錄（各保留前 100 字）。
   按「清除」或把文字刪光就會全部刪除；超過 24 小時的內容會在下次開啟頁面時刪除。
   另外會記住用詞開關與快捷鍵使用次數，不含任何文字
 - **不使用網路字型**：網路字型會依畫面上的字分批下載，間接透露輸入了哪些字
-- **防竄改**：以 [SRI](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity) 驗證 OpenCC 檔案，並以 Content Security Policy 限制只能載入該檔案
+- **防竄改**：以 [SRI](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity) 驗證 OpenCC 檔案，並以 Content Security Policy 限制只能載入這些檔案
 - **限制**：同一個 GitHub 帳號的 GitHub Pages 共用瀏覽器儲存空間，自行部署時若有疑慮，請使用獨立網域
 
 ## 瀏覽器支援
@@ -125,13 +143,14 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 
 目前使用 [opencc-js](https://github.com/nk2028/opencc-js) 1.4.2。升級時請一併更新，測試會檢查是否一致：
 
-- `index.html` 的引擎網址、`integrity` 與 CSP
+- `index.html` 的兩組引擎網址與 `integrity`，以及 CSP
 - `package.json` 與 `tests/helpers.js` 的版本
 
-`script.js` 排除了兩個會誤配的字典條目，並限制表意文字描述符（⿰⿱ 等）的處理量以免頁面卡死。升級後請確認 `tests/conversion.spec.js` 與 `tests/resilience.spec.js` 通過。
+`script.js` 排除了一些在日常句子裡會誤配的字典條目，並限制表意文字描述符（⿰⿱ 等）的處理量以免頁面卡死。升級後請確認 `tests/conversion.spec.js` 與 `tests/resilience.spec.js` 通過。
 
 ## 版本紀錄
 
+- **v1.5.0** - 雙向轉換：可在簡體欄位輸入，轉換成繁體
 - **v1.4.0** - 新增淺色模式，跟隨系統設定自動切換
 - **v1.3.1** - 修正大量表意文字描述符會讓頁面卡死，加強隱私保護
 - **v1.3.0** - 調整介面：標題精簡、突顯「複製」、手機與小筆電不必捲動

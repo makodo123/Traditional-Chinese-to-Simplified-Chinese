@@ -1,12 +1,12 @@
-const { test, expect, savedEntry, PLACEHOLDER, SAVED_KEY, HOUR } = require('./helpers');
+const { test, expect, savedEntry, SAVED_KEY, HOUR } = require('./helpers');
 
 test('重新開啟時恢復上次內容', async ({ app, page }) => {
     await app.open();
     await app.input.fill('頭髮');
-    await expect(app.output).toHaveText('头发');
+    await expect(app.output).toHaveValue('头发');
     await page.reload();
     await expect(app.input).toHaveValue('頭髮');
-    await expect(app.output).toHaveText('头发');
+    await expect(app.output).toHaveValue('头发');
     await expect(app.toast).toContainText('已恢復');
 });
 
@@ -19,7 +19,7 @@ test('清除或手動刪光文字，都會刪除保存的內容', async ({ app, 
         await expect.poll(() => app.saved()).toBeNull();
         await page.reload();
         await expect(app.input).toHaveValue('');
-        await expect(app.output).toHaveText(PLACEHOLDER);
+        await expect(app.output).toHaveValue('');
     }
 });
 
@@ -42,7 +42,7 @@ test('離開頁面前的最後變更會保存或刪除', async ({ app, page }) =
     await expect(app.input).toHaveValue('');
     await changeAndLeave('新後面');
     await expect(app.input).toHaveValue('新後面');
-    await expect(app.output).toHaveText('新后面');
+    await expect(app.output).toHaveValue('新后面');
 });
 
 test('超過 24 小時的內容與歷史會刪除', async ({ app, page }) => {
@@ -58,14 +58,14 @@ test('重新開啟不會延長 24 小時期限', async ({ app }) => {
     const entry = savedEntry('軟體', '软体', 20 * HOUR);
     app.engineDelay = 300; // 引擎晚於還原才就緒，會觸發重新轉換
     await app.openWithStorage(entry);
-    await expect(app.output).toHaveText('软体');
+    await expect(app.output).toHaveValue('软体');
     await app.convertBtn.click();
     expect((await app.saved()).timestamp).toBe(JSON.parse(entry[SAVED_KEY]).timestamp);
 });
 
 test('還原的結果與目前的用詞開關一致', async ({ app }) => {
     await app.openWithStorage({ ttos_phrase_mode: '1', ...savedEntry('軟體', '软体') });
-    await expect(app.output).toHaveText('软件');
+    await expect(app.output).toHaveValue('软件');
 });
 
 for (const [name, value] of Object.entries({
@@ -86,11 +86,11 @@ for (const [name, value] of Object.entries({
 test('按上一頁返回時，結果與字數同步', async ({ app, page }) => {
     await app.open();
     await app.input.fill('後面');
-    await expect(app.output).toHaveText('后面');
+    await expect(app.output).toHaveValue('后面');
     await page.goto('/style.css');
     await page.goBack();
     await expect(app.input).toHaveValue('後面');
-    await expect(app.output).toHaveText('后面');
+    await expect(app.output).toHaveValue('后面');
     await expect(app.inputCount).toHaveText('2 字');
 });
 
@@ -114,7 +114,7 @@ test('localStorage 被封鎖時仍可使用', async ({ app, page }) => {
     await app.open();
     await app.input.fill('軟體');
     await app.phraseLabel.click();
-    await expect(app.output).toHaveText('软件');
+    await expect(app.output).toHaveValue('软件');
     await app.clearBtn.click();
     await expect(app.input).toHaveValue('');
 });

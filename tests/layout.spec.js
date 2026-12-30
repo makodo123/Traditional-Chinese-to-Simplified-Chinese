@@ -64,7 +64,8 @@ test('有結果時突顯「複製」；沒有內容時不顯示「清除」', as
 
 test('初始提示文字沒有多餘縮排', async ({ app }) => {
     await app.open();
-    expect(await app.output.evaluate((el) => el.textContent)).toBe('轉換結果將顯示在這裡...');
+    await expect(app.output).toHaveValue('');
+    await expect(app.output).toHaveAttribute('placeholder', /^轉換結果會顯示在這裡/);
 });
 
 test('高對比模式下，輸入框有焦點框', async ({ app, page, browserName }) => {
