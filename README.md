@@ -3,7 +3,7 @@
 線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.5.0-informational)
+![Version](https://img.shields.io/badge/version-1.6.0-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -21,6 +21,7 @@
 
 - **雙向即時轉換**：在繁體或簡體任一側輸入，另一側即時更新，保留原文的換行與空白
 - **兩岸用詞轉換**：可選擇只轉字形，或連同慣用詞一起轉換（軟體 ⇄ 软件），兩個方向都適用
+- **用詞清單**：列出換掉了哪些詞，方便校對；換錯的詞可以設定不轉換或改成你要的詞
 - **一鍵複製**，也可以全程使用鍵盤操作
 - **自動保存**：24 小時內重新開啟，會恢復上次的內容
 - **清除可復原**：1 分鐘內可按「復原」或 `Ctrl + Z` 找回
@@ -66,13 +67,23 @@
 
 簡轉繁的字典較大（約 350 KB），第一次輸入簡體中文時才會下載。
 
+### 用詞清單與自訂詞彙
+
+按面板下方的 **用詞清單**，會列出這段文字換掉的用詞與次數：
+
+- **不轉換**：這個詞以後只轉字形，例如「程序」不再轉成「程式」
+- **修改**：改成你要的詞
+- 也可以直接新增，例如把「法律程序」設為維持原樣，或把「台湾」固定轉成「台灣」。同一位置以較長的詞優先
+
+自訂詞彙會優先於內建字典，只轉字形時也適用，最多 200 筆。
+
 ### 注意事項
 
 轉換結果可能需要校對：
 
 - 用詞轉換可能改變原意，例如指電影的「影片」也會變成「视频」
 - 部分字詞受字典限制，例如「甚麼」會轉成「甚么」，「妳」會維持原樣
-- 簡體字常對應多個繁體字，簡轉繁較容易出錯，例如「程序」一律轉成「程式」，法律上的「程序」需自行改回
+- 簡體字常對應多個繁體字，簡轉繁較容易出錯，例如「程序」一律轉成「程式」，可用自訂詞彙修正
 - 不會轉換「」等標點符號
 
 ## 鍵盤快捷鍵
@@ -96,6 +107,7 @@ Mac 請將 `Ctrl` 換成 `⌘`。
 - **只保存在你的瀏覽器**：上次的內容，以及最近 10 筆「複製」或「手動轉換」的記錄（各保留前 100 字）。
   按「清除」或把文字刪光就會全部刪除；超過 24 小時的內容會在下次開啟頁面時刪除。
   另外會記住用詞開關與快捷鍵使用次數，不含任何文字
+- **自訂詞彙**屬於設定，同樣只保存在你的瀏覽器，按「清除」不會刪除，可在用詞清單中刪除
 - **不使用網路字型**：網路字型會依畫面上的字分批下載，間接透露輸入了哪些字
 - **防竄改**：以 [SRI](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity) 驗證 OpenCC 檔案，並以 Content Security Policy 限制只能載入這些檔案
 - **限制**：同一個 GitHub 帳號的 GitHub Pages 共用瀏覽器儲存空間，自行部署時若有疑慮，請使用獨立網域
@@ -126,6 +138,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 ├── index.html            # 主頁面
 ├── style.css             # 樣式
 ├── script.js             # 轉換與介面邏輯
+├── words.js              # 用詞清單與自訂詞彙
 ├── tests/                # Playwright 自動測試與本機伺服器
 ├── docs/                 # README 用的圖片
 ├── playwright.config.js  # 測試設定
@@ -146,10 +159,11 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 - `index.html` 的兩組引擎網址與 `integrity`，以及 CSP
 - `package.json` 與 `tests/helpers.js` 的版本
 
-`script.js` 排除了一些在日常句子裡會誤配的字典條目，並限制表意文字描述符（⿰⿱ 等）的處理量以免頁面卡死。升級後請確認 `tests/conversion.spec.js` 與 `tests/resilience.spec.js` 通過。
+`script.js` 排除了一些在日常句子裡會誤配的字典條目，並限制表意文字描述符（⿰⿱ 等）的處理量以免頁面卡死。升級後請確認 `tests/conversion.spec.js`、`tests/resilience.spec.js` 與 `tests/words.spec.js` 通過。
 
 ## 版本紀錄
 
+- **v1.6.0** - 新增用詞清單與自訂詞彙
 - **v1.5.0** - 雙向轉換：可在簡體欄位輸入，轉換成繁體
 - **v1.4.0** - 新增淺色模式，跟隨系統設定自動切換
 - **v1.3.1** - 修正大量表意文字描述符會讓頁面卡死，加強隱私保護

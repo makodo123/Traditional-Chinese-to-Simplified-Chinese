@@ -54,13 +54,10 @@ test('轉換出錯時，不留下可被複製的舊結果', async ({ app, page }
     await app.input.fill('後面');
     await expect(app.output).toHaveValue('后面');
     await page.evaluate(() => {
-        const create = window.OpenCC.Converter;
-        window.OpenCC.Converter = (options) => {
-            const convert = create(options);
-            return (s) => {
-                if (s.includes('爆')) throw new Error('boom');
-                return convert(s);
-            };
+        const { segment } = window.OpenCC.Trie.prototype;
+        window.OpenCC.Trie.prototype.segment = function (text) {
+            if (text.includes('爆')) throw new Error('boom');
+            return segment.call(this, text);
         };
     });
     await app.phraseLabel.click(); // 重新建立轉換器

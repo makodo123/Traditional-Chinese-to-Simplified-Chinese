@@ -76,3 +76,20 @@ test('按鈕的觸控範圍至少 44px', async ({ app }) => {
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     }
 });
+
+test('用詞清單在手機上完整顯示，按鈕夠大', async ({ app, page }) => {
+    await app.open();
+    await app.phraseLabel.tap();
+    await app.input.fill('軟體、網路、資訊、滑鼠、影片、介面、程式、檔案、資料夾、伺服器');
+    await expect(app.wordsCount).toHaveText('10');
+    await app.wordsBtn.tap();
+    const { width, height } = page.viewportSize();
+    const box = await app.dialog.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(await app.dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    const action = await app.usedWords.first().getByRole('button').first().boundingBox();
+    expect(action.height).toBeGreaterThanOrEqual(44);
+});
