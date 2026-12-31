@@ -11,14 +11,16 @@
     const clearBtn = document.getElementById('clearBtn');
     const toast = document.getElementById('toast');
     const phraseToggle = document.getElementById('phraseToggle');
+    const punctToggle = document.getElementById('punctToggle');
 
     // 兩側都可以編輯。最後輸入的那一側是原文（source），另一側是轉換結果
-    const createSide = (textId, countId, copyId) => {
+    const createSide = (textId, countId, copyId, pasteId) => {
         const text = document.getElementById(textId);
         return {
             text,
             count: document.getElementById(countId),
             copyBtn: document.getElementById(copyId),
+            pasteBtn: document.getElementById(pasteId),
             hint: text.placeholder, // 平常的提示文字
             allowedLength: 0,       // 轉換結果可能超過字數上限，編輯時不可因此截斷
             syncedScroll: null,
@@ -26,8 +28,8 @@
         };
     };
     const sides = {
-        tw: createSide('inputText', 'inputCount', 'copyTwBtn'),
-        cn: createSide('outputText', 'outputCount', 'copyBtn')
+        tw: createSide('inputText', 'inputCount', 'copyTwBtn', 'pasteTwBtn'),
+        cn: createSide('outputText', 'outputCount', 'copyBtn', 'pasteCnBtn')
     };
     const otherSide = (side) => (side === 'tw' ? 'cn' : 'tw');
     let source = 'tw';
@@ -61,6 +63,12 @@
     let phraseMode = false;
     try { phraseMode = localStorage.getItem(PHRASE_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     phraseToggle.checked = phraseMode;
+
+    // ── 標點轉換開關（預設關閉）──
+    const PUNCT_KEY = 'ttos_punct_mode';
+    let punctMode = false;
+    try { punctMode = localStorage.getItem(PUNCT_KEY) === '1'; } catch (e) { /* storage unavailable */ }
+    punctToggle.checked = punctMode;
 
     // OpenCC 1.4 的用詞字典中，這些條目會在日常句子裡誤配，因此排除。
     // 升級 OpenCC 時請以 tests/conversion.spec.js 確認是否仍需要
@@ -300,7 +308,11 @@
         }
 
         try {
-            const { text: result, replaced } = wordList.convert(from, raw, getConverter(from));
+            // 標點轉換不改變長度，因此能依位置取出對應的片段，不影響自訂詞彙的比對
+            const prepared = punctMode ? window.TtoSPunctuation.convert(from, raw) : raw;
+            const convertPart = getConverter(from);
+            const { text: result, replaced } = wordList.convert(from, raw,
+                (part, start) => convertPart(prepared.slice(start, start + part.length)));
             setText(otherSide(from), result);
             wordList.update(from, replaced, phraseMode ? 'none' : 'glyphOnly');
             syncScroll(from);
@@ -538,6 +550,7 @@
     // 內容不是由使用者輸入而來時（還原保存、瀏覽器自動回填表單），讓結果與字數跟上
     function syncRestoredInput() {
         phraseToggle.checked = phraseMode;
+        punctToggle.checked = punctMode;
         if (sides[source].text.value && (engines[source].state === 'ready' || !hasResult())) convert();
     }
 
@@ -601,8 +614,7 @@
     // 貼上超過上限時，瀏覽器會依 maxlength 靜默截斷：明確告知使用者被截掉了多少字
     function handlePaste(side, e) {
         const { text } = sides[side];
-        const data = (e.clipboardData && e.clipboardData.getData('text')) || '';
-        const pasted = data.replace(/\r\n?/g, '\n');
+        const pasted = normalizeNewlines((e.clipboardData && e.clipboardData.getData('text')) || '');
         const selected = text.selectionEnd - text.selectionStart;
         const room = CHAR_LIMITS.max - (text.value.length - selected);
         const overflow = pasted.length - Math.max(0, room);
@@ -611,9 +623,40 @@
             limitWarningShown = true;
             setTimeout(() => {
                 pasteNoticePending = false;
-                showToast(`🛑 超過 ${formatNumber(CHAR_LIMITS.max)} 字上限，貼上內容的最後 ${formatNumber(overflow)} 字未加入`, false, 4500);
+                showOverflow(overflow);
             }, 0);
         }
+    }
+
+    const normalizeNewlines = (text) => text.replace(/\r\n?/g, '\n');
+
+    function showOverflow(overflow) {
+        showToast(`🛑 超過 ${formatNumber(CHAR_LIMITS.max)} 字上限，貼上內容的最後 ${formatNumber(overflow)} 字未加入`, false, 4500);
+    }
+
+    const isEmpty = () => !sides.tw.text.value && !sides.cn.text.value;
+
+    // 「貼上」按鈕：只在兩側都沒有內容時顯示。瀏覽器可能會先詢問是否允許讀取剪貼簿
+    async function pasteInto(side) {
+        let pasted;
+        try {
+            pasted = normalizeNewlines(await navigator.clipboard.readText());
+        } catch (e) {
+            showToast(IS_TOUCH ? '⚠️ 無法讀取剪貼簿，請長按文字框貼上' : `⚠️ 無法讀取剪貼簿，請在文字框按 ${MOD_KEY}+V`, false, 4000);
+            return;
+        }
+        if (!isEmpty()) return; // 等待允許時使用者已自行輸入，不可覆蓋
+        if (!pasted.trim()) {
+            showToast('⚠️ 剪貼簿沒有文字');
+            return;
+        }
+        const { text } = sides[side];
+        text.value = clip(pasted, CHAR_LIMITS.max);
+        const overflow = pasted.length - text.value.length;
+        handleInput(side, { isComposing: false });
+        convert();
+        if (overflow > 0) showOverflow(overflow);
+        focusSource();
     }
 
     // 已滿時瀏覽器會直接擋下輸入且不觸發 input 事件：告知使用者為什麼打不進去
@@ -665,18 +708,20 @@
     }
 
     for (const side of ['tw', 'cn']) {
-        const { text, copyBtn } = sides[side];
+        const { text, copyBtn, pasteBtn } = sides[side];
         text.addEventListener('paste', (e) => handlePaste(side, e));
         text.addEventListener('beforeinput', (e) => handleBeforeInput(side, e));
         text.addEventListener('input', (e) => handleInput(side, e));
         text.addEventListener('compositionend', (e) => handleInput(side, e));
         text.addEventListener('scroll', () => handleScroll(side), { passive: true });
         copyBtn.addEventListener('click', () => copySide(side));
+        pasteBtn.addEventListener('click', () => pasteInto(side));
+        pasteBtn.hidden = !(navigator.clipboard && navigator.clipboard.readText); // 例如以 http 開啟時不支援
     }
 
     // 準備在空白的簡體側輸入：先開始下載字典，縮短等待
     sides.cn.text.addEventListener('focus', () => {
-        if (!sides.tw.text.value && !sides.cn.text.value) loadReverseEngine();
+        if (isEmpty()) loadReverseEngine();
     });
 
     // ── 復原：清除，以及改在另一側輸入 ─────────
@@ -863,6 +908,14 @@
             : '🔤 已關閉兩岸用詞轉換：只轉換字形', false, 3500);
     });
 
+    punctToggle.addEventListener('change', () => {
+        punctMode = punctToggle.checked;
+        try { localStorage.setItem(PUNCT_KEY, punctMode ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (sides[source].text.value) convert();
+        const example = source === 'tw' ? '「」→ “”、『』→ ‘’' : '“”→「」、‘’→『』';
+        showToast(punctMode ? `🔁 已開啟標點轉換：${example}` : '🔤 已關閉標點轉換：保留原本的引號', false, 3000);
+    });
+
     // ── Analytics ───────────────────────────
     // 僅輸出到本機 console，不會傳送到任何伺服器
     function trackEvent(action, data) {
@@ -923,7 +976,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.6.0',
+        version: '1.7.0',
         getHistory,
         clearHistory,
         shortcuts

@@ -10,6 +10,7 @@ const FILES = {
     '/index.html': ['index.html', 'text/html'],
     '/style.css': ['style.css', 'text/css'],
     '/script.js': ['script.js', 'text/javascript'],
+    '/punctuation.js': ['punctuation.js', 'text/javascript'],
     '/words.js': ['words.js', 'text/javascript'],
 };
 

@@ -33,6 +33,9 @@ class App {
         this.undoBtn = page.locator('.toast-action');
         this.phraseSwitch = page.locator('#phraseToggle');
         this.phraseLabel = page.locator('.phrase-toggle');
+        this.punctLabel = page.locator('.punct-toggle');
+        this.pasteTwBtn = page.locator('#pasteTwBtn');
+        this.pasteCnBtn = page.locator('#pasteCnBtn');
         this.wordsBtn = page.locator('#wordsBtn');
         this.wordsCount = page.locator('#wordsCount');
         this.dialog = page.locator('#wordsDialog');
@@ -69,11 +72,19 @@ class App {
         // 記錄寫入剪貼簿的內容：各瀏覽器讀取剪貼簿的權限規則不同
         await this.page.addInitScript(() => {
             window.__copied = [];
+            window.__clipboard = '';
             Object.defineProperty(navigator, 'clipboard', {
                 configurable: true,
-                value: { writeText: async (t) => { window.__copied.push(t); } },
+                value: {
+                    writeText: async (t) => { window.__copied.push(t); },
+                    readText: async () => window.__clipboard,
+                },
             });
         });
+    }
+
+    setClipboard(text) {
+        return this.page.evaluate((t) => { window.__clipboard = t; }, text);
     }
 
     setPlatform(platform) {
