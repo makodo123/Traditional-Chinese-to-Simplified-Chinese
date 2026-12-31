@@ -547,10 +547,13 @@
         }
     }
 
-    // 內容不是由使用者輸入而來時（還原保存、瀏覽器自動回填表單），讓結果與字數跟上
+    // 內容出現時沒有收到輸入事件（還原保存、瀏覽器回填表單、程式載入前就輸入），讓結果與字數跟上
     function syncRestoredInput() {
         phraseToggle.checked = phraseMode;
         punctToggle.checked = punctMode;
+        // 程式載入完成前就先在另一側輸入
+        const other = otherSide(source);
+        if (!sides[source].text.value && sides[other].text.value) setSource(other);
         if (sides[source].text.value && (engines[source].state === 'ready' || !hasResult())) convert();
     }
 

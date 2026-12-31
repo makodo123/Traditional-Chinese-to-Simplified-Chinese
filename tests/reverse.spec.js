@@ -141,6 +141,19 @@ test('反向字典遭竄改時拒絕執行', async ({ app }) => {
     await expect(app.input).toHaveValue('');
 });
 
+for (const [name, typed, result] of [['繁體', 'input', 'output'], ['簡體', 'output', 'input']]) {
+    test(`網路慢時，程式載入完成前輸入的${name}也會轉換`, async ({ app, page }) => {
+        await page.route('**/script.js', async (route) => {
+            await new Promise((r) => setTimeout(r, 700));
+            await route.continue();
+        });
+        await app.open({ waitUntil: 'commit' });
+        await app[typed].fill('A');
+        expect(await page.evaluate(() => typeof window.TtoS)).toBe('undefined'); // 確認程式尚未執行
+        await expect(app[result]).toHaveValue('A');
+    });
+}
+
 test('反向字典比主引擎先載入時，兩個方向都正常', async ({ app }) => {
     app.engineDelay = 1500;
     await app.open({ waitUntil: 'commit' });
