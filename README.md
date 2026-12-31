@@ -3,7 +3,7 @@
 線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.7.0-informational)
+![Version](https://img.shields.io/badge/version-1.7.1-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -173,6 +173,7 @@ Dependabot 每月檢查測試工具與 GitHub Actions 的新版本，合併成�
 
 ## 版本紀錄
 
+- **v1.7.1** - 修正多個分頁互相覆蓋自訂詞彙，以及清除後用詞清單仍有殘留
 - **v1.7.0** - 新增標點（引號）轉換與「貼上」按鈕
 - **v1.6.0** - 新增用詞清單與自訂詞彙
 - **v1.5.0** - 雙向轉換：可在簡體欄位輸入，轉換成繁體

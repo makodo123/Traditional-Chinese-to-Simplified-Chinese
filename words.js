@@ -87,22 +87,21 @@
     const MAX_RULES = 200;
     const MAX_LENGTH = 50;
 
-    function loadRules() {
-        // 被其他網站以 iframe 嵌入時，不使用也不顯示個人設定
-        if (window.self !== window.top) return [];
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-            const isWord = (s) => typeof s === 'string' && s.trim() !== '' && s.length <= MAX_LENGTH;
-            return saved
-                .filter((r) => r && (r.from === 'tw' || r.from === 'cn') && isWord(r.source) && isWord(r.target))
-                .map(({ from, source, target }) => ({ from, source, target }))
-                .slice(0, MAX_RULES);
-        } catch (e) {
-            return []; // 無法讀取或內容損毀
-        }
+    // 被其他網站以 iframe 嵌入時，不使用、不顯示也不更動個人設定；新增的詞彙只在該頁面有效
+    const isEmbedded = window.self !== window.top;
+
+    // 無法讀取或內容損毀時會丟出例外
+    function readRules() {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        const isWord = (s) => typeof s === 'string' && s.trim() !== '' && s.length <= MAX_LENGTH;
+        return saved
+            .filter((r) => r && (r.from === 'tw' || r.from === 'cn') && isWord(r.source) && isWord(r.target))
+            .map(({ from, source, target }) => ({ from, source, target }))
+            .slice(0, MAX_RULES);
     }
 
     function saveRules(rules) {
+        if (isEmbedded) return;
         try {
             if (rules.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(rules));
             else localStorage.removeItem(STORAGE_KEY);
@@ -181,7 +180,19 @@
         const targetInput = $('customTarget');
         const status = $('wordsStatus');
 
-        let rules = loadRules();
+        let rules = [];
+        // 與保存的內容同步：其他分頁可能已修改，直接沿用舊的會在儲存時蓋掉對方的設定
+        function syncRules() {
+            if (isEmbedded) return;
+            try { rules = readRules(); } catch (e) { /* 無法讀取：沿用目前的設定 */ }
+        }
+        syncRules();
+        window.addEventListener('storage', (e) => {
+            if (e.key !== STORAGE_KEY && e.key !== null) return;
+            syncRules();
+            render(); // 不在背景分頁重新轉換，否則會蓋掉使用中分頁保存的內容
+        });
+
         let state = { from: 'tw', words: [], reason: 'empty' };
 
         function element(tag, className, text) {
@@ -288,12 +299,19 @@
         }
 
         openBtn.addEventListener('click', () => {
-            status.textContent = '';
+            syncRules();
             fromSelect.value = state.from;
             dialog.showModal();
             render();
         });
         $('wordsCloseBtn').addEventListener('click', () => dialog.close());
+        // 關閉後不在頁面中留下文字，按「清除」時才能清得乾淨
+        dialog.addEventListener('close', () => {
+            list.replaceChildren();
+            customList.replaceChildren();
+            form.reset();
+            status.textContent = '';
+        });
         dialog.addEventListener('click', (e) => {
             if (e.target === dialog) dialog.close(); // 點擊視窗外側的背景
         });
