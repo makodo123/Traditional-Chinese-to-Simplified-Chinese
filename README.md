@@ -149,7 +149,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 ├── docs/                 # README 用的圖片
 ├── playwright.config.js  # 測試設定
 ├── package.json          # 測試用套件（網站本身不需要）
-├── .github/workflows/    # CI：推送與 PR 時自動測試
+├── .github/              # CI（推送與 PR 時自動測試）與 Dependabot 設定
 ├── OPTIMIZATION.md       # 變更日誌與實測效能數據
 └── ENHANCEMENT_v1.2.md   # v1.2 功能說明
 ```
@@ -157,6 +157,10 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 ### 部署
 
 網站由 GitHub Pages 從 `master` 分支發布，合併後約 1 分鐘自動更新。
+
+### 升級套件
+
+Dependabot 每月檢查測試工具與 GitHub Actions 的新版本，合併成一個 PR，測試通過後再手動合併。OpenCC 不在其中，需手動升級。
 
 ### 升級 OpenCC
 
