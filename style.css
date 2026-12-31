@@ -203,7 +203,7 @@ body {
     overflow: hidden;
     box-shadow: var(--shadow-panel);
     /* 填滿畫面剩餘高度；長文在面板內捲動，按鈕、開關與快捷鍵保持可見 */
-    height: max(440px, 100dvh - 11.5rem);
+    height: max(440px, 100dvh - 12rem);
     max-height: 760px;
 }
 
@@ -514,7 +514,7 @@ textarea::-webkit-scrollbar-thumb:hover {
    ======================================== */
 @media (max-width: 700px) {
     .container {
-        padding: 0.75rem 0.75rem 1rem;
+        padding: 0.75rem 0.75rem 0.5rem;
     }
 
     .header {
@@ -634,6 +634,221 @@ textarea:focus-visible {
     margin-left: 0.3rem;
 }
 
+/* 面板下方：用詞清單按鈕與快捷鍵 */
+.tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.75rem;
+}
+
+.btn-words {
+    border-color: var(--border);
+    background: var(--surface);
+}
+
+.badge {
+    min-width: 1.4rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.badge[hidden] {
+    display: none;
+}
+
+/* === 用詞清單視窗 === */
+.dialog {
+    width: min(100vw - 1.5rem, 560px);
+    max-width: none;
+    max-height: min(100dvh - 1.5rem, 720px);
+    margin: auto;
+    padding: 0; /* 點到 dialog 本身即是背景，內容放在 .dialog-body */
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-toast);
+    overflow: hidden;
+}
+
+.dialog:focus {
+    outline: none;
+}
+
+.dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog-body {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.75rem 0.6rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.dialog-header h2 {
+    font-size: 1.1rem;
+}
+
+.dialog-content {
+    padding: 1rem 1.25rem 1.25rem;
+    overflow-y: auto;
+}
+
+.dialog-content section + section {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+.dialog-content h3 {
+    font-size: 0.95rem;
+    margin-bottom: 0.4rem;
+}
+
+.dialog-hint,
+.dialog-status {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.dialog-status {
+    min-height: 1.6em;
+    margin: 0.4rem 0;
+    color: var(--text);
+}
+
+.word-list {
+    list-style: none;
+}
+
+.word-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+    padding: 0.5rem 0;
+}
+
+.word-row + .word-row {
+    border-top: 1px solid var(--border);
+}
+
+.word-pair {
+    flex: 1;
+    min-width: 5.5rem;
+    overflow-wrap: anywhere;
+}
+
+.word-pair [lang="zh-Hans"] {
+    font-family: var(--font-sc);
+}
+
+.word-arrow {
+    margin: 0 0.4rem;
+    color: var(--text-muted);
+}
+
+.word-count,
+.word-tag {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.word-action {
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.word-action[hidden] {
+    display: none;
+}
+
+.word-action:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.custom-form {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr auto;
+    align-items: end;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.custom-form label {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.custom-form input,
+.custom-form select {
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 0.6rem;
+    background: var(--bg);
+    border: 1px solid var(--border-active);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-tc);
+    font-size: 1rem; /* 小於 16px 時 iOS 會自動放大畫面 */
+}
+
+.btn-primary {
+    height: 2.5rem;
+    padding: 0 1rem;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    color: var(--on-accent);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    background: var(--accent-hover);
+}
+
+@media (max-width: 700px) {
+    .tools {
+        margin-top: 0.6rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .custom-form {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
 /* 快捷鍵提示 */
 .shortcuts-hint {
     display: flex;
@@ -641,7 +856,6 @@ textarea:focus-visible {
     align-items: center;
     justify-content: center;
     gap: 0.5rem 1.25rem;
-    margin-top: 0.9rem;
 }
 
 .shortcuts-title {
@@ -839,6 +1053,11 @@ textarea {
     .btn-icon {
         min-width: 44px;
         min-height: 44px;
+    }
+
+    .word-action {
+        min-height: 44px;
+        padding: 0.25rem 0.75rem;
     }
 
     /* 視覺維持 36px，實際可點範圍 44px */

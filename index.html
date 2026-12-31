@@ -139,13 +139,29 @@
                 </div>
             </div>
             
-            <!-- 快捷鍵提示 -->
-            <div class="shortcuts-hint">
-                <div class="shortcuts-title">快捷鍵</div>
-                <div class="shortcuts-list">
-                    <span><kbd data-mod>Ctrl</kbd>+<kbd>Enter</kbd> 轉換</span>
-                    <span><kbd data-mod>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>Esc</kbd> 清除</span>
-                    <span><kbd data-mod>Ctrl</kbd>+<kbd>/</kbd> 說明</span>
+            <div class="tools">
+                <button id="wordsBtn" type="button" class="btn-icon btn-words" aria-haspopup="dialog">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="9" y1="6" x2="20" y2="6"></line>
+                        <line x1="9" y1="12" x2="20" y2="12"></line>
+                        <line x1="9" y1="18" x2="20" y2="18"></line>
+                        <line x1="4" y1="6" x2="4.01" y2="6"></line>
+                        <line x1="4" y1="12" x2="4.01" y2="12"></line>
+                        <line x1="4" y1="18" x2="4.01" y2="18"></line>
+                    </svg>
+                    <span>用詞清單</span>
+                    <span id="wordsCount" class="badge" hidden>0</span>
+                </button>
+
+                <!-- 快捷鍵提示 -->
+                <div class="shortcuts-hint">
+                    <div class="shortcuts-title">快捷鍵</div>
+                    <div class="shortcuts-list">
+                        <span><kbd data-mod>Ctrl</kbd>+<kbd>Enter</kbd> 轉換</span>
+                        <span><kbd data-mod>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>Esc</kbd> 清除</span>
+                        <span><kbd data-mod>Ctrl</kbd>+<kbd>/</kbd> 說明</span>
+                    </div>
                 </div>
             </div>
         </main>
@@ -154,6 +170,47 @@
             <p>支援桌面與行動裝置 · 資料不離開您的瀏覽器 · <a href="https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese" target="_blank" rel="noopener noreferrer">GitHub</a></p>
         </footer>
     </div>
+
+    <!-- 用詞清單與自訂詞彙（words.js） -->
+    <dialog id="wordsDialog" class="dialog" aria-labelledby="wordsTitle" tabindex="-1">
+        <div class="dialog-body">
+            <div class="dialog-header">
+                <h2 id="wordsTitle">用詞清單</h2>
+                <button id="wordsCloseBtn" type="button" class="btn-icon" aria-label="關閉">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="dialog-content">
+                <section aria-labelledby="usedTitle">
+                    <h3 id="usedTitle">這段文字換掉的用詞</h3>
+                    <p id="wordsHint" class="dialog-hint"></p>
+                    <ul id="wordsList" class="word-list"></ul>
+                </section>
+                <section aria-labelledby="customTitle">
+                    <h3 id="customTitle">自訂詞彙</h3>
+                    <p class="dialog-hint">轉換時優先採用你的設定，只保存在這個瀏覽器。不想轉換的詞，兩邊填一樣即可。</p>
+                    <form id="customForm" class="custom-form" autocomplete="off">
+                        <label>方向
+                            <select id="customFrom">
+                                <option value="tw">繁 → 簡</option>
+                                <option value="cn">簡 → 繁</option>
+                            </select>
+                        </label>
+                        <label>原文 <input id="customSource" type="text" maxlength="50" autocomplete="off" spellcheck="false" writingsuggestions="false" translate="no"></label>
+                        <label>轉成 <input id="customTarget" type="text" maxlength="50" autocomplete="off" spellcheck="false" writingsuggestions="false" translate="no"></label>
+                        <button type="submit" class="btn-primary">儲存</button>
+                    </form>
+                    <p id="wordsStatus" class="dialog-status" role="status"></p>
+                    <ul id="customList" class="word-list"></ul>
+                    <button id="customClearBtn" type="button" class="word-action" hidden>刪除全部</button>
+                </section>
+            </div>
+        </div>
+    </dialog>
 
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -165,6 +222,7 @@
         data-reverse-src="https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/cn2t.js"
         data-reverse-integrity="sha384-yNJOMWWAWjkIS4ac4UuBSUEalVmzrz5LxWE+lviAdQLnHhWKjWuTs5d3ReXvpWU3"
         crossorigin="anonymous" async></script>
+    <script src="words.js"></script>
     <script src="script.js"></script>
 </body>
 

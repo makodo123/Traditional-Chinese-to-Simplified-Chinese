@@ -76,7 +76,7 @@ test('高對比模式下，輸入框有焦點框', async ({ app, page, browserNa
     await expect(app.input).toHaveCSS('outline-style', 'solid');
 });
 
-for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有內容', '已複製', '字數已滿', '引擎失敗', '清除後']) {
+for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有內容', '已複製', '字數已滿', '引擎失敗', '清除後', '用詞清單']) {
     test(`無障礙掃描：${colorScheme === 'dark' ? '深色' : '淺色'}、${state}`, async ({ app, page }) => {
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' }); // 避免掃到動畫中途的透明度
         if (state === '引擎失敗') app.engine = 'fail';
@@ -88,6 +88,13 @@ for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有
         if (state === '字數已滿') await app.setText('字'.repeat(10000));
         if (state === '已複製') await app.copyBtn.click();
         if (state === '清除後') await app.clearBtn.click();
+        if (state === '用詞清單') {
+            await app.phraseLabel.click();
+            await app.input.fill('軟體和網路');
+            await expect(app.wordsCount).toHaveText('2');
+            await app.wordsBtn.click();
+            await app.addWord('甲', '乙');
+        }
         await app.settle();
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);

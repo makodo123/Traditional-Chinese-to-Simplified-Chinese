@@ -33,6 +33,11 @@ class App {
         this.undoBtn = page.locator('.toast-action');
         this.phraseSwitch = page.locator('#phraseToggle');
         this.phraseLabel = page.locator('.phrase-toggle');
+        this.wordsBtn = page.locator('#wordsBtn');
+        this.wordsCount = page.locator('#wordsCount');
+        this.dialog = page.locator('#wordsDialog');
+        this.usedWords = page.locator('#wordsList li');
+        this.customWords = page.locator('#customList li');
         this.engine = 'ok'; // ok | fail | tampered
         this.reverseEngine = 'ok';
         this.engineDelay = 0;
@@ -114,6 +119,12 @@ class App {
             document.activeElement.dispatchEvent(e);
             return e.defaultPrevented;
         }, init);
+    }
+
+    async addWord(source, target) {
+        await this.page.getByLabel('原文').fill(source);
+        await this.page.getByLabel('轉成').fill(target);
+        await this.page.getByRole('button', { name: '儲存' }).click();
     }
 
     settle() {

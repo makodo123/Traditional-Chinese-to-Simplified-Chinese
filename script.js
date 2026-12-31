@@ -110,26 +110,42 @@
     }
 
     const ROUTES = {
-        tw: { glyph: { from: 'tw', to: 'cn' }, phrase: { from: 'twp', to: 'cn' }, phraseConfig: 'tw2sp' },
-        cn: { glyph: { from: 'cn', to: 'tw' }, phrase: { from: 'cn', to: 'twp' }, phraseConfig: 's2twp' }
+        // phraseConfig：OpenCC 的設定名稱；phraseStage：用詞字典在該設定的第幾個步驟
+        tw: { glyph: { from: 'tw', to: 'cn' }, phrase: { from: 'twp', to: 'cn' }, phraseConfig: 'tw2sp', phraseStage: 0 },
+        cn: { glyph: { from: 'cn', to: 'tw' }, phrase: { from: 'cn', to: 'twp' }, phraseConfig: 's2twp', phraseStage: 1 }
     };
 
-    function createConverter(from) {
-        const { Converter, Locale } = engines[from].lib;
+    // 轉換器回傳 { text: 結果, replaced: 換掉的用詞 }
+    function createConverter(from, withPhrases) {
+        const { Converter, Locale, Trie } = engines[from].lib;
         const route = ROUTES[from];
-        if (!phraseMode) return limitIdc(Converter(route.glyph));
-        // 直接改設定中的字典，再用官方的 Converter：保留它的斷詞，避免誤配跨詞的字
+        if (!withPhrases) {
+            const convertGlyphs = limitIdc(Converter(route.glyph));
+            return (text) => ({ text: convertGlyphs(text), replaced: [] });
+        }
         const config = Locale.configs[route.phraseConfig];
         config.conversionChain = withoutExcluded(config.conversionChain);
-        return limitIdc(Converter(route.phrase));
+        const trace = window.TtoSWords.createTracer(Trie, config, route.phraseStage);
+        let official = null;
+        return (text) => {
+            if (!/[\u2FF0-\u2FFF]/.test(text)) return trace(text);
+            // 含有表意文字描述符（很少見）時用官方的轉換，才能維持描述序列的完整，但不列出用詞
+            if (!official) official = limitIdc(Converter(route.phrase));
+            return { text: official(text), replaced: [] };
+        };
     }
 
     const converterCache = {};
-    function getConverter(from) {
-        const key = from + (phraseMode ? '-phrase' : '');
-        if (!converterCache[key]) converterCache[key] = createConverter(from);
+    function getConverter(from, withPhrases = phraseMode) {
+        const key = from + (withPhrases ? '-phrase' : '');
+        if (!converterCache[key]) converterCache[key] = createConverter(from, withPhrases);
         return converterCache[key];
     }
+
+    const wordList = window.TtoSWords.createWordList({
+        glyphOnly: (from, text) => getConverter(from, false)(text).text,
+        onChange: () => { if (sides[source].text.value.trim()) convert(); }
+    });
 
     // 兩個引擎檔案都定義同一個全域變數 OpenCC，後載入的會蓋掉先載入的，
     // 因此載入完成時要立即取用，並確認拿到的是需要的那一個
@@ -268,6 +284,7 @@
 
         if (!raw.trim()) {
             setText(otherSide(from), '');
+            wordList.update(from, [], 'empty');
             wipeStoredText(); // 手動刪光文字等同按「清除」
             return false;
         }
@@ -276,20 +293,23 @@
             if (engines[from].state === 'idle') loadReverseEngine();
             const failed = engines[from].state === 'failed';
             showMessage(failed ? ENGINE_ERROR_TEXT[from] : ENGINE_LOADING_TEXT[from], failed);
+            wordList.update(from, [], 'pending');
             // 還不能轉換也要先保存原文，使用者依提示重新整理後才不會遺失
             saveToLocalStorage(raw, '');
             return false;
         }
 
         try {
-            const result = getConverter(from)(raw);
+            const { text: result, replaced } = wordList.convert(from, raw, getConverter(from));
             setText(otherSide(from), result);
+            wordList.update(from, replaced, phraseMode ? 'none' : 'glyphOnly');
             syncScroll(from);
             saveToLocalStorage(raw, result);
             return true;
         } catch (error) {
             console.error('Conversion error:', error);
             showMessage('❌ 轉換失敗，請重試', true); // 不留下與原文不符的舊結果
+            wordList.update(from, [], 'pending');
             showToast('❌ 轉換失敗，請重試');
             return false;
         }
@@ -353,7 +373,7 @@
     };
 
     document.addEventListener('keydown', (e) => {
-        if (!shortcuts.enabled) return;
+        if (!shortcuts.enabled || document.querySelector('dialog[open]')) return;
         // 中文輸入法選字中（例如按 Esc 取消選字）不可觸發任何快捷鍵
         if (e.isComposing || e.keyCode === 229) return;
 
@@ -505,6 +525,7 @@
             savedAt = data.timestamp;
             setText(source, data.input);
             if (typeof data.output === 'string') setText(otherSide(source), data.output);
+            wordList.update(source, [], 'pending');
 
             const ageText = formatAge(Date.now() - data.timestamp);
             showToast(ageText === '剛剛' ? '♻️ 已恢復上次的內容' : `♻️ 已恢復 ${ageText}的內容`);
@@ -902,7 +923,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.5.0',
+        version: '1.6.0',
         getHistory,
         clearHistory,
         shortcuts
