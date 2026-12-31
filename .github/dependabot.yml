@@ -1,0 +1,29 @@
+# 每月檢查一次新版本，合併成一個 PR；漏洞的安全更新不受此排程影響，會立即通知
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Taipei
+    cooldown:
+      default-days: 7 # 發布滿 7 天才更新，避開剛發布就出問題的版本
+    groups:
+      test-tools: # playwright 與 playwright-core 的版本必須一致
+        patterns: ['*']
+    ignore:
+      # 轉換引擎需手動升級：要同時修改 index.html 的網址、integrity 與 CSP，並檢查轉換品質
+      # 只忽略一般的新版本（有 update-types），仍會收到漏洞的安全更新
+      - dependency-name: opencc-js
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Taipei
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
