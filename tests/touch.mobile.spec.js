@@ -57,7 +57,7 @@ test('輸入、結果、複製與用詞開關，不必捲動就看得到', async
     await app.open();
     await app.input.fill('頭髮很長，後面的軟體網路。');
     await expect(app.output).toHaveValue('头发很长，后面的软体网路。');
-    for (const part of [app.input, app.copyBtn, app.output, app.phraseLabel]) {
+    for (const part of [app.input, app.copyBtn, app.output, app.phraseLabel, app.wordsBtn, app.punctLabel]) {
         await expect(part).toBeInViewport({ ratio: 1 });
     }
 });
@@ -92,4 +92,22 @@ test('用詞清單在手機上完整顯示，按鈕夠大', async ({ app, page }
     expect(await app.dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     const action = await app.usedWords.first().getByRole('button').first().boundingBox();
     expect(action.height).toBeGreaterThanOrEqual(44);
+});
+
+test('兩側的「貼上」都點得到，不會被中間的按鈕蓋住', async ({ app, page }) => {
+    for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 664 });
+        for (const [button, clipboard, tw, cn] of [
+            [app.pasteTwBtn, '後面', '後面', '后面'],
+            [app.pasteCnBtn, '头发', '頭髮', '头发'],
+        ]) {
+            await app.open();
+            if (await app.clearBtn.isVisible()) await app.clearBtn.tap();
+            await app.setClipboard(clipboard);
+            // 點按鈕左緣：最容易被中間的轉換按鈕蓋住的位置
+            await button.tap({ position: { x: 4, y: 6 } });
+            await expect(app.input).toHaveValue(tw);
+            await expect(app.output).toHaveValue(cn);
+        }
+    }
 });

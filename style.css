@@ -290,9 +290,11 @@ body {
     color: var(--on-accent);
 }
 
-/* 兩側都沒有內容時不需要「清除」；保留位置以免版面跳動 */
-.panels:not(:has(textarea:not(:placeholder-shown))) .btn-clear {
-    visibility: hidden;
+/* 兩側都沒有內容時顯示「貼上」，有內容時顯示「清除」 */
+.panels:not(:has(textarea:not(:placeholder-shown))) .btn-clear,
+.panels:has(textarea:not(:placeholder-shown)) .btn-paste,
+.btn-paste[hidden] {
+    display: none;
 }
 
 /* === Textarea === */
@@ -581,6 +583,11 @@ textarea::-webkit-scrollbar-thumb:hover {
         top: -18px;
     }
 
+    /* 沒有內容時轉換按鈕沒有作用，而且會蓋到「貼上」 */
+    .panels:not(:has(textarea:not(:placeholder-shown))) .btn-convert {
+        visibility: hidden;
+    }
+
     .btn-convert svg {
         transform: rotate(90deg);
     }
@@ -596,7 +603,8 @@ textarea::-webkit-scrollbar-thumb:hover {
         display: none;
     }
 
-    .btn-clear svg {
+    .btn-clear svg,
+    .btn-paste svg {
         display: none;
     }
 }
@@ -952,13 +960,13 @@ textarea {
     }
 }
 
-/* 兩岸用詞轉換開關 */
+/* 開關（兩岸用詞轉換、標點轉換） */
 .panel-footer-split {
     justify-content: space-between;
     gap: 0.75rem;
 }
 
-.phrase-toggle {
+.switch {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -971,7 +979,7 @@ textarea {
     user-select: none;
 }
 
-.phrase-toggle input {
+.switch input {
     position: absolute;
     opacity: 0;
     width: 1px;
@@ -1000,25 +1008,25 @@ textarea {
     transition: transform var(--transition), background var(--transition);
 }
 
-.phrase-toggle input:checked + .toggle-track {
+.switch input:checked + .toggle-track {
     background: var(--accent);
 }
 
-.phrase-toggle input:checked + .toggle-track .toggle-thumb {
+.switch input:checked + .toggle-track .toggle-thumb {
     transform: translateX(16px);
     background: #fff;
 }
 
-.phrase-toggle input:checked ~ .toggle-text {
+.switch input:checked ~ .toggle-text {
     color: var(--text);
 }
 
-.phrase-toggle input:focus-visible + .toggle-track {
+.switch input:focus-visible + .toggle-track {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
-.phrase-toggle:hover .toggle-text {
+.switch:hover .toggle-text {
     color: var(--text);
 }
 
@@ -1034,11 +1042,11 @@ textarea {
         background: ButtonText;
     }
 
-    .phrase-toggle input:checked + .toggle-track {
+    .switch input:checked + .toggle-track {
         background: Highlight;
     }
 
-    .phrase-toggle input:checked + .toggle-track .toggle-thumb {
+    .switch input:checked + .toggle-track .toggle-thumb {
         background: HighlightText;
     }
 

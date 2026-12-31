@@ -111,7 +111,7 @@
         }
     }
 
-    // 先套用自訂詞彙（同一位置以最長的優先），其餘文字才交給 convert 轉換
+    // 先套用自訂詞彙（同一位置以最長的優先），其餘文字才交給 convert(文字, 起始位置) 轉換
     function applyRules(rules, input, convert) {
         const byFirstChar = new Map();
         for (const rule of [...rules].sort((a, b) => b.source.length - a.source.length)) {
@@ -122,9 +122,9 @@
 
         let text = '';
         const replaced = [];
-        const convertRest = (part) => {
-            if (!part) return;
-            const result = convert(part);
+        const convertRest = (from, to) => {
+            if (from === to) return;
+            const result = convert(input.slice(from, to), from);
             text += result.text;
             replaced.push(...result.replaced);
         };
@@ -134,7 +134,7 @@
             const candidates = byFirstChar.get(input[i]);
             const rule = candidates && candidates.find((r) => input.startsWith(r.source, i));
             if (rule) {
-                convertRest(input.slice(start, i));
+                convertRest(start, i);
                 text += rule.target;
                 replaced.push({ source: rule.source, target: rule.target, isCustom: true });
                 i += rule.source.length;
@@ -143,7 +143,7 @@
                 i++;
             }
         }
-        convertRest(input.slice(start));
+        convertRest(start, input.length);
         return { text, replaced };
     }
 
@@ -321,7 +321,7 @@
         });
 
         return {
-            // 套用自訂詞彙並轉換；convert(text) 回傳 { text, replaced }
+            // 套用自訂詞彙並轉換；convert(text, start) 回傳 { text, replaced }
             convert(from, input, convert) {
                 return applyRules(rules.filter((r) => r.from === from), input, convert);
             },
