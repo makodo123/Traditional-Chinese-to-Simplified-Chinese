@@ -161,3 +161,55 @@ test('記錄用詞的轉換，結果與 OpenCC 官方轉換相同', async ({ app
     const official = await page.evaluate((t) => window.OpenCC.Converter({ from: 'twp', to: 'cn' })(t), text);
     await expect(app.output).toHaveValue(official);
 });
+
+test('多個分頁各自新增時，不會互相覆蓋', async ({ app, page, context }) => {
+    await app.open();
+    const other = await context.newPage();
+    await other.route(/jsdelivr/, (r) => r.abort());
+    await other.goto('/');
+    await app.wordsBtn.click();
+    await app.addWord('甲', '乙');
+    await other.locator('#wordsBtn').click();
+    await expect(other.locator('#customList li')).toHaveCount(1);
+    await other.getByLabel('原文').fill('丙');
+    await other.getByLabel('轉成').fill('丁');
+    await other.getByRole('button', { name: '儲存' }).click();
+    await expect(app.customWords).toHaveCount(2); // 開啟中的視窗也會更新
+    const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).map((r) => r.source), CUSTOM_KEY);
+    expect(saved.sort()).toEqual(['丙', '甲']);
+});
+
+test('關閉並清除後，頁面中不留下用詞', async ({ app, page }) => {
+    await app.open();
+    await app.phraseLabel.click();
+    await app.input.fill('軟體');
+    await expect(app.wordsCount).toHaveText('1');
+    await app.wordsBtn.click();
+    await app.usedWords.getByRole('button', { name: /^修改/ }).click();
+    await page.keyboard.press('Escape');
+    await app.clearBtn.click();
+    expect(await app.dialog.evaluate((el) => el.textContent)).not.toContain('軟體');
+    await app.wordsBtn.click();
+    await expect(page.getByLabel('原文')).toHaveValue('');
+    await expect(page.getByLabel('轉成')).toHaveValue('');
+});
+
+test('被嵌入時，不顯示也不更動保存的自訂詞彙', async ({ app, page }) => {
+    await app.openWithStorage(withRules(rule('tw', '機密客戶', '甲')));
+    await page.goto('/style.css');
+    await page.evaluate(() => {
+        const frame = document.createElement('iframe');
+        frame.src = '/';
+        frame.style.cssText = 'width: 900px; height: 700px';
+        document.documentElement.append(frame);
+    });
+    const frame = page.frameLocator('iframe');
+    await frame.locator('#wordsBtn').click();
+    await expect(frame.locator('#customList li')).toHaveCount(0);
+    await frame.getByLabel('原文').fill('子');
+    await frame.getByLabel('轉成').fill('丑');
+    await frame.getByRole('button', { name: '儲存' }).click();
+    await expect(frame.locator('#customList li')).toHaveCount(1); // 在該頁面內仍可使用
+    expect(await page.evaluate((k) => localStorage.getItem(k), CUSTOM_KEY)).toContain('機密客戶');
+    expect(await page.evaluate((k) => localStorage.getItem(k), CUSTOM_KEY)).not.toContain('丑');
+});
