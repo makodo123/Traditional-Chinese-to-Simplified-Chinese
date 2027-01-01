@@ -5,7 +5,7 @@ test('Ctrl+Enter 轉換、Ctrl+K 清除、Ctrl+Z 復原、Esc 清除', async ({ 
     await app.input.click();
     await page.keyboard.type('後面');
     await page.keyboard.press('Control+Enter');
-    await expect(app.toast).toHaveText('⚡ 快速轉換完成');
+    await expect(app.toast).toHaveText('⚡ 轉換完成');
     await page.keyboard.press('Control+k');
     await expect(app.input).toHaveValue('');
     await page.keyboard.press('Control+z');
@@ -23,7 +23,7 @@ test('Ctrl+/ 顯示說明', async ({ app, page }) => {
         return message;
     });
     await page.keyboard.press('Control+/');
-    expect(await dialog).toContain('Ctrl+Enter：快速轉換');
+    expect(await dialog).toContain('Ctrl+Enter：立即轉換');
 });
 
 test('結果區 Ctrl+C：沒有選取時複製全部，有選取時交給瀏覽器', async ({ app, page }) => {

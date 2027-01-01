@@ -111,3 +111,23 @@ test('兩側的「貼上」都點得到，不會被中間的按鈕蓋住', async
         }
     }
 });
+
+test('提示文字較長時，「復原」按鈕不會壓到文字', async ({ app, page }) => {
+    for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 664 });
+        await app.open();
+        await app.input.fill('後面');
+        await expect(app.output).toHaveValue('后面');
+        await app.output.fill('头发');
+        await expect(app.undoBtn).toBeVisible();
+        const overlap = await app.toast.evaluate((toast) => {
+            const range = document.createRange();
+            range.selectNodeContents(toast.firstChild);
+            const button = toast.querySelector('button').getBoundingClientRect();
+            return [...range.getClientRects()].some((line) => line.right > button.left + 1);
+        });
+        expect(overlap, `${width}px`).toBe(false);
+        await app.undoBtn.tap();
+        await app.clearBtn.tap();
+    }
+});

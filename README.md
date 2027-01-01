@@ -3,7 +3,7 @@
 線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.7.1-informational)
+![Version](https://img.shields.io/badge/version-1.8.0-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -88,7 +88,8 @@
 
 - 用詞轉換可能改變原意，例如指電影的「影片」也會變成「视频」
 - 部分字詞受字典限制，例如「甚麼」會轉成「甚么」，「妳」會維持原樣
-- 簡體字常對應多個繁體字，簡轉繁較容易出錯，例如「程序」一律轉成「程式」，可用自訂詞彙修正
+- 簡體字常對應多個繁體字，簡轉繁較容易出錯，例如單獨的「程序」一律轉成「程式」，可用自訂詞彙修正
+- 姓氏可能轉錯，例如「余先生」會變成「餘先生」，可用自訂詞彙修正
 
 ## 鍵盤快捷鍵
 
@@ -144,6 +145,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 ├── style.css             # 樣式
 ├── script.js             # 轉換與介面邏輯
 ├── words.js              # 用詞清單與自訂詞彙
+├── phrases.js            # 對 OpenCC 用詞字典的調整
 ├── punctuation.js        # 標點轉換
 ├── tests/                # Playwright 自動測試與本機伺服器
 ├── docs/                 # README 用的圖片
@@ -169,10 +171,11 @@ Dependabot 每月檢查測試工具與 GitHub Actions 的新版本，合併成�
 - `index.html` 的兩組引擎網址與 `integrity`，以及 CSP
 - `package.json` 與 `tests/helpers.js` 的版本
 
-`script.js` 排除了一些在日常句子裡會誤配的字典條目，並限制表意文字描述符（⿰⿱ 等）的處理量以免頁面卡死。升級後請確認 `tests/conversion.spec.js`、`tests/resilience.spec.js` 與 `tests/words.spec.js` 通過。
+`phrases.js` 排除了在日常句子裡會誤配的字典條目，`script.js` 則限制表意文字描述符（⿰⿱ 等）的處理量以免頁面卡死。升級後請確認 `tests/conversion.spec.js`、`tests/resilience.spec.js` 與 `tests/words.spec.js` 通過。
 
 ## 版本紀錄
 
+- **v1.8.0** - 大幅改善兩岸用詞轉換：日常用語不再被當成電腦用語（例如「核心價值 → 内核价值」）
 - **v1.7.1** - 修正多個分頁互相覆蓋自訂詞彙，以及清除後用詞清單仍有殘留
 - **v1.7.0** - 新增標點（引號）轉換與「貼上」按鈕
 - **v1.6.0** - 新增用詞清單與自訂詞彙

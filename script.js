@@ -70,35 +70,18 @@
     try { punctMode = localStorage.getItem(PUNCT_KEY) === '1'; } catch (e) { /* storage unavailable */ }
     punctToggle.checked = punctMode;
 
-    // OpenCC 1.4 的用詞字典中，這些條目會在日常句子裡誤配，因此排除。
-    // 升級 OpenCC 時請以 tests/conversion.spec.js 確認是否仍需要
-    const EXCLUDED_PHRASES = new Set([
-        // 繁 → 簡
-        '行程 進程',        // 旅遊行程 → 旅游进程、一行程式碼 → 一进程式码
-        '執行檔 可執行文件', // 執行檔案 → 可执行文件案
-        // 簡 → 繁：電腦用語，但字面在日常也很常用；不轉換時台灣讀者仍看得懂
-        '對象 物件',        // 结婚对象 → 結婚物件
-        '進程 程序',        // 历史进程 → 歷史程序
-        '支持 支援',        // 我支持你 → 我支援你
-        '運行 執行',        // 列车运行 → 列車執行
-        '循環 迴圈',        // 血液循环 → 血液迴圈
-        '函數 函式',        // 三角函数 → 三角函式
-        '菜單 選單',        // 餐厅菜单 → 餐廳選單
-        '窗口 視窗',        // 售票窗口 → 售票視窗
-        '指針 指標',        // 时钟指针 → 時鐘指標
-        '消息 訊息',        // 好消息 → 好訊息
-        '設備 裝置',        // 医疗设备 → 醫療裝置
-        '保存 儲存',        // 保存文物 → 儲存文物
-        '刷新 重新整理',    // 刷新纪录 → 重新整理紀錄
-        '發佈 釋出',        // 发布会 → 釋出會
-        '權限 許可權'       // 台灣也說權限
-    ]);
+    // 依 phrases.js 調整 OpenCC 設定中的用詞字典（格式為「原文 譯文|原文 譯文|…」）
+    function adjustPhrases(from, config, stage) {
+        const { EXCLUDED, ADDED } = window.TtoSPhrases;
+        const toDict = (list) => list.map((entry) => entry.join(' ')).join('|');
+        // 斷詞時也要視為一個詞，否則會先被拆開
+        config.segmentation = [...config.segmentation, toDict(ADDED[from])];
 
-    // 字典是巢狀陣列，最內層為「原文 譯文|原文 譯文|…」格式的字串
-    function withoutExcluded(dict) {
-        if (Array.isArray(dict)) return dict.map(withoutExcluded);
-        if (typeof dict !== 'string') return dict;
-        return dict.split('|').filter((entry) => !EXCLUDED_PHRASES.has(entry)).join('|');
+        const [phrases, ...others] = config.conversionChain[stage];
+        const kept = phrases.split('|').filter((entry) => !EXCLUDED[from].has(entry.split(' ')[0]));
+        // 簡轉繁時，用詞字典處理的是已轉成繁體字形的文字，因此原文與譯文相同
+        const added = from === 'cn' ? ADDED.cn.map(([, target]) => [target, target]) : ADDED.tw;
+        config.conversionChain[stage] = [[...kept, toDict(added)].join('|'), ...others];
     }
 
     // OpenCC 1.4 解析連續的表意文字描述符（⿰⿱⿲ 等，U+2FF0–2FFF）時，運算量呈指數成長，
@@ -132,7 +115,7 @@
             return (text) => ({ text: convertGlyphs(text), replaced: [] });
         }
         const config = Locale.configs[route.phraseConfig];
-        config.conversionChain = withoutExcluded(config.conversionChain);
+        adjustPhrases(from, config, route.phraseStage);
         const trace = window.TtoSWords.createTracer(Trie, config, route.phraseStage);
         let official = null;
         return (text) => {
@@ -376,7 +359,7 @@
     const shortcuts = {
         enabled: true,
         list: [
-            { keys: `${MOD_KEY}+Enter`, desc: '快速轉換' },
+            { keys: `${MOD_KEY}+Enter`, desc: '立即轉換' },
             { keys: `${MOD_KEY}+K`, desc: '清除全部（可用 ' + MOD_KEY + '+Z 復原）' },
             { keys: 'Esc', desc: '清除全部（游標在文字框時）' },
             { keys: `${MOD_KEY}+C`, desc: '複製全部結果（游標在結果那一側且未選取文字時）' },
@@ -399,7 +382,7 @@
         // Ctrl+Enter / Cmd+Enter: Convert
         if (mod && key === 'enter') {
             e.preventDefault();
-            if (explicitConvert()) showToast('⚡ 快速轉換完成');
+            if (explicitConvert()) showToast('⚡ 轉換完成');
             trackShortcut('convert');
             return;
         }
@@ -762,7 +745,7 @@
         updateCount(previousSide);
         if (previousText.trim()) {
             rememberUndo('switch', previousSide, previousText);
-            showToast(side === 'cn' ? '🔄 已改為簡體 → 繁體' : '🔄 已改為繁體 → 簡體', false, 8000, switchUndoAction());
+            showToast(side === 'cn' ? '🔄 改為簡體 → 繁體，原本的文字已被取代' : '🔄 改為繁體 → 簡體，原本的文字已被取代', false, 8000, switchUndoAction());
         }
     }
 
@@ -979,7 +962,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.7.1',
+        version: '1.8.0',
         getHistory,
         clearHistory,
         shortcuts

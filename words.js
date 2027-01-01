@@ -29,7 +29,9 @@
             for (let i = 0; i < text.length;) {
                 const match = trie.matchPrefix(text, i);
                 if (match) {
-                    const isPhrase = hasPhrases && phrases.get(text.slice(i, match.end)) === match.value;
+                    const word = text.slice(i, match.end);
+                    // 字典中「循環 循環」這類條目是為了避免誤配，並沒有換成別的用詞
+                    const isPhrase = hasPhrases && word !== match.value && phrases.get(word) === match.value;
                     units.push({ length: match.end - i, text: match.value, isPhrase });
                     i = match.end;
                 } else {
