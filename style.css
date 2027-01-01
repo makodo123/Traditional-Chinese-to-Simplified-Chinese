@@ -416,6 +416,9 @@ textarea.is-error::placeholder {
 
 /* === Toast === */
 .toast {
+    display: flex; /* 文字換行時，按鈕仍固定在右側 */
+    align-items: center;
+    gap: 0.75rem;
     position: fixed;
     bottom: 2rem;
     left: 50%;
@@ -448,7 +451,8 @@ textarea.is-error::placeholder {
 }
 
 .toast-action {
-    margin: -0.5rem -0.75rem -0.5rem 0.75rem;
+    flex-shrink: 0;
+    margin: -0.5rem -0.75rem -0.5rem 0;
     padding: 0.5rem 0.75rem;
     background: transparent;
     border: 1px solid var(--accent);

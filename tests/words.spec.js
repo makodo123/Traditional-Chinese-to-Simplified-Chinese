@@ -15,6 +15,15 @@ test('列出換掉的用詞與次數，次數多的在前', async ({ app }) => {
     await expect(app.usedWords.nth(1)).toContainText('網路→网络');
 });
 
+test('只有字形不同的詞不列入清單', async ({ app }) => {
+    await app.open();
+    await app.phraseLabel.click();
+    await app.input.fill('血液循環的軟體'); // 「循環 → 循环」在字典中有條目，但只是字形不同
+    await expect(app.wordsCount).toHaveText('1');
+    await app.wordsBtn.click();
+    await expect(app.usedWords).toContainText(['軟體→软件']);
+});
+
 test('沒有用詞可列時說明原因', async ({ app, page }) => {
     await app.open();
     await app.wordsBtn.click();

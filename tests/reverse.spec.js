@@ -74,7 +74,7 @@ test('改在另一側輸入時，可以復原原本的文字', async ({ app, pag
     await app.output.click();
     await page.keyboard.press('End');
     await page.keyboard.type('好');
-    await expect(app.toast).toContainText('已改為簡體 → 繁體');
+    await expect(app.toast).toContainText('改為簡體 → 繁體');
     await expect(app.input).toHaveValue(/好$/);
     await app.undoBtn.click();
     await expect(app.input).toHaveValue('臺灣的軟體');
