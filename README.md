@@ -3,7 +3,7 @@
 線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.8.0-informational)
+![Version](https://img.shields.io/badge/version-1.9.0-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -27,7 +27,7 @@
 - **自動保存**：24 小時內重新開啟，會恢復上次的內容
 - **清除可復原**：1 分鐘內可按「復原」或 `Ctrl + Z` 找回
 - **重視隱私**：沒有後端伺服器、沒有 cookie、沒有追蹤
-- **深色與淺色模式**：跟隨系統設定自動切換
+- **深色與淺色模式**：預設跟隨系統設定，也可按右上角的按鈕切換
 - 支援桌面、平板與手機，免安裝、免註冊
 
 ## 使用方式
@@ -143,6 +143,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 ```
 ├── index.html            # 主頁面
 ├── style.css             # 樣式
+├── theme.js              # 深色與淺色切換
 ├── script.js             # 轉換與介面邏輯
 ├── words.js              # 用詞清單與自訂詞彙
 ├── phrases.js            # 對 OpenCC 用詞字典的調整
@@ -175,6 +176,7 @@ Dependabot 每月檢查測試工具與 GitHub Actions 的新版本，合併成�
 
 ## 版本紀錄
 
+- **v1.9.0** - 新增深色與淺色的切換按鈕
 - **v1.8.0** - 大幅改善兩岸用詞轉換：日常用語不再被當成電腦用語（例如「核心價值 → 内核价值」）
 - **v1.7.1** - 修正多個分頁互相覆蓋自訂詞彙，以及清除後用詞清單仍有殘留
 - **v1.7.0** - 新增標點（引號）轉換與「貼上」按鈕

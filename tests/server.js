@@ -9,6 +9,7 @@ const FILES = {
     '/': ['index.html', 'text/html'],
     '/index.html': ['index.html', 'text/html'],
     '/style.css': ['style.css', 'text/css'],
+    '/theme.js': ['theme.js', 'text/javascript'],
     '/script.js': ['script.js', 'text/javascript'],
     '/punctuation.js': ['punctuation.js', 'text/javascript'],
     '/phrases.js': ['phrases.js', 'text/javascript'],
