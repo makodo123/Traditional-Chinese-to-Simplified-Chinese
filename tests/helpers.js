@@ -36,6 +36,7 @@ class App {
         this.punctLabel = page.locator('.punct-toggle');
         this.pasteTwBtn = page.locator('#pasteTwBtn');
         this.pasteCnBtn = page.locator('#pasteCnBtn');
+        this.themeBtn = page.locator('#themeBtn');
         this.wordsBtn = page.locator('#wordsBtn');
         this.wordsCount = page.locator('#wordsCount');
         this.dialog = page.locator('#wordsDialog');

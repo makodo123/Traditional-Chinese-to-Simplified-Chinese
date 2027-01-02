@@ -33,34 +33,6 @@
     --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* 淺色模式：跟隨系統設定。文字對比在背景光暈上也須達 WCAG AA 的 4.5:1 */
-@media (prefers-color-scheme: light) {
-    :root {
-        color-scheme: light;
-        --bg: #f3f5fa;
-        --surface: #ffffff;
-        --surface-hover: #eef1f8;
-        --border: #d5dae6;
-        --border-active: #9aa3bb;
-        --text: #1b2030;
-        --text-muted: #525a73;
-        --text-placeholder: #656d86;
-        --accent: #3d5bd9;
-        --accent-glow: rgba(61, 91, 217, 0.22);
-        --accent-hover: #2f49b8;
-        --accent-soft: rgba(61, 91, 217, 0.1);
-        --accent-alt: #7c3aed;
-        --on-accent: #ffffff;
-        --success: #15803d;
-        --count-warning: #a16207;
-        --count-danger: #c2410c;
-        --count-limit: #dc2626;
-        --orb-opacity: 0.16;
-        --shadow-panel: 0 4px 24px rgba(27, 32, 48, 0.08);
-        --shadow-toast: 0 8px 30px rgba(27, 32, 48, 0.18);
-    }
-}
-
 * {
     margin: 0;
     padding: 0;
@@ -149,6 +121,7 @@ body {
 
 /* === Header === */
 .header {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -186,6 +159,20 @@ body {
 .subtitle {
     color: var(--text-muted);
     font-size: 0.9rem;
+}
+
+/* 深色與淺色切換：固定在標題列右側 */
+.btn-theme {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    min-width: 40px;
+    min-height: 40px;
+    transform: translateY(-50%);
+}
+
+.btn-theme[hidden] {
+    display: none;
 }
 
 /* === Converter === */
@@ -526,7 +513,9 @@ textarea::-webkit-scrollbar-thumb:hover {
     .header {
         flex-wrap: wrap;
         gap: 0.1rem 0.6rem;
+        justify-content: flex-start;
         margin-bottom: 0.75rem;
+        padding: 0 46px 0 0.25rem; /* 右側留給外觀切換按鈕 */
     }
 
     .logo-mark {
@@ -598,6 +587,13 @@ textarea::-webkit-scrollbar-thumb:hover {
 
     .panels[data-source="cn"] .btn-convert svg {
         transform: rotate(-90deg);
+    }
+}
+
+/* 較窄的手機：副標題會折行，標題已足以說明用途 */
+@media (max-width: 370px) {
+    .subtitle {
+        display: none;
     }
 }
 
