@@ -27,11 +27,11 @@ test('沒有內容時顯示「貼上」，有內容時改為「清除」', async
 
 test('超過字數上限時截斷並告知', async ({ app }) => {
     await app.open();
-    await app.setClipboard('貼'.repeat(10500));
+    await app.setClipboard('貼'.repeat(50500));
     await app.pasteTwBtn.click();
-    await expect(app.toast).toHaveText('🛑 超過 10,000 字上限，貼上內容的最後 500 字未加入');
-    await expect(app.inputCount).toHaveText('10,000 字');
-    await expect(app.outputCount).toHaveText('10,000 字');
+    await expect(app.toast).toHaveText('🛑 超過 50,000 字上限，貼上內容的最後 500 字未加入');
+    await expect(app.inputCount).toHaveText('50,000 字');
+    await expect(app.outputCount).toHaveText('50,000 字');
 });
 
 test('剪貼簿是空的或不允許讀取時有提示', async ({ app, page }) => {

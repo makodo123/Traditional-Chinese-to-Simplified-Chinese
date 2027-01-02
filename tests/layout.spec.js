@@ -76,7 +76,7 @@ test('高對比模式下，輸入框有焦點框', async ({ app, page, browserNa
     await expect(app.input).toHaveCSS('outline-style', 'solid');
 });
 
-for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有內容', '已複製', '字數已滿', '引擎失敗', '清除後', '用詞清單']) {
+for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有內容', '已複製', '字數已滿', '引擎失敗', '清除後', '用詞清單', '快捷鍵說明']) {
     test(`無障礙掃描：${colorScheme === 'dark' ? '深色' : '淺色'}、${state}`, async ({ app, page }) => {
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' }); // 避免掃到動畫中途的透明度
         if (state === '引擎失敗') app.engine = 'fail';
@@ -85,9 +85,10 @@ for (const colorScheme of ['dark', 'light']) for (const state of ['空白', '有
             await app.input.fill('後面的軟體');
             await app.settle();
         }
-        if (state === '字數已滿') await app.setText('字'.repeat(10000));
+        if (state === '字數已滿') await app.setText('字'.repeat(50000));
         if (state === '已複製') await app.copyBtn.click();
         if (state === '清除後') await app.clearBtn.click();
+        if (state === '快捷鍵說明') await page.keyboard.press('Control+/');
         if (state === '用詞清單') {
             await app.phraseLabel.click();
             await app.input.fill('軟體和網路');

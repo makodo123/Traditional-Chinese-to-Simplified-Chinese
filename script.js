@@ -10,6 +10,7 @@
     const convertBtn = document.getElementById('convertBtn');
     const clearBtn = document.getElementById('clearBtn');
     const toast = document.getElementById('toast');
+    const helpDialog = document.getElementById('helpDialog');
     const phraseToggle = document.getElementById('phraseToggle');
     const punctToggle = document.getElementById('punctToggle');
 
@@ -226,6 +227,9 @@
         const { text, count } = sides[side];
         const len = text.value.length;
         count.textContent = `${formatNumber(len)} 字`;
+        // 手機版的文字框會隨內容長高；長文必定已達最大高度，改用固定高度，
+        // 否則每按一鍵瀏覽器都要重新排版整篇文章
+        text.classList.toggle('is-long', len > 1500);
         const { max, warning, optimal } = CHAR_LIMITS;
         const isSource = side === source; // 上限只針對輸入的那一側
         count.classList.toggle('limit', isSource && len >= max);                      // 紅
@@ -264,6 +268,10 @@
 
     // ── Conversion ──────────────────────────
     let debounceTimer = null;
+    // 停止輸入多久後轉換：文章長或裝置慢時拉長，打字才不會卡頓
+    const MIN_DELAY = 80;
+    const MAX_DELAY = 600;
+    let convertDelay = MIN_DELAY;
 
     // 以原文那一側更新另一側。回傳 true 表示確實產生了轉換結果
     function convert() {
@@ -276,7 +284,7 @@
         if (!raw.trim()) {
             setText(otherSide(from), '');
             wordList.update(from, [], 'empty');
-            wipeStoredText(); // 手動刪光文字等同按「清除」
+            removeSaved(); // 手動刪光文字等同按「清除」
             return false;
         }
 
@@ -291,6 +299,7 @@
         }
 
         try {
+            const startedAt = performance.now();
             // 標點轉換不改變長度，因此能依位置取出對應的片段，不影響自訂詞彙的比對
             const prepared = punctMode ? window.TtoSPunctuation.convert(from, raw) : raw;
             const convertPart = getConverter(from);
@@ -300,6 +309,7 @@
             wordList.update(from, replaced, phraseMode ? 'none' : 'glyphOnly');
             syncScroll(from);
             saveToLocalStorage(raw, result);
+            convertDelay = Math.min(MAX_DELAY, Math.max(MIN_DELAY, (performance.now() - startedAt) * 2));
             return true;
         } catch (error) {
             console.error('Conversion error:', error);
@@ -312,7 +322,7 @@
 
     function debouncedConvert() {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(convert, 80);
+        debounceTimer = setTimeout(convert, convertDelay);
     }
 
     // 兩側一起捲動，看長文時才能對照
@@ -337,16 +347,12 @@
     // 使用者主動要求轉換（按鈕 / 快捷鍵）
     function explicitConvert() {
         const from = source;
-        const raw = sides[from].text.value;
-        if (!raw.trim()) {
+        if (!sides[from].text.value.trim()) {
             showToast('⚠️ 請先輸入要轉換的文字');
             return false;
         }
         if (from === 'cn' && engines.cn.state === 'failed') loadReverseEngine(); // 重試
-        if (convert()) {
-            addToHistory(raw, sides[otherSide(from)].text.value);
-            return true;
-        }
+        if (convert()) return true;
         if (engines[from].state === 'failed') {
             showToast('❌ 轉換引擎載入失敗，請重新整理頁面');
         } else if (engines[from].state === 'loading') {
@@ -355,20 +361,9 @@
         return false;
     }
 
-    // ── 優化1: 增強鍵盤快捷鍵 ───────────────
-    const shortcuts = {
-        enabled: true,
-        list: [
-            { keys: `${MOD_KEY}+Enter`, desc: '立即轉換' },
-            { keys: `${MOD_KEY}+K`, desc: '清除全部（可用 ' + MOD_KEY + '+Z 復原）' },
-            { keys: 'Esc', desc: '清除全部（游標在文字框時）' },
-            { keys: `${MOD_KEY}+C`, desc: '複製全部結果（游標在結果那一側且未選取文字時）' },
-            { keys: `${MOD_KEY}+/`, desc: '顯示快捷鍵說明' }
-        ]
-    };
-
+    // ── 鍵盤快捷鍵（說明見 index.html 的 helpDialog）─────
     document.addEventListener('keydown', (e) => {
-        if (!shortcuts.enabled || document.querySelector('dialog[open]')) return;
+        if (document.querySelector('dialog[open]')) return;
         // 中文輸入法選字中（例如按 Esc 取消選字）不可觸發任何快捷鍵
         if (e.isComposing || e.keyCode === 229) return;
 
@@ -383,7 +378,6 @@
         if (mod && key === 'enter') {
             e.preventDefault();
             if (explicitConvert()) showToast('⚡ 轉換完成');
-            trackShortcut('convert');
             return;
         }
 
@@ -391,7 +385,6 @@
         if (strictMod && key === 'k') {
             e.preventDefault();
             clearAll();
-            trackShortcut('clear');
             return;
         }
 
@@ -409,7 +402,6 @@
             if (target.text.selectionStart === target.text.selectionEnd) {
                 e.preventDefault();
                 target.copyBtn.click();
-                trackShortcut('copy');
             }
             return;
         }
@@ -417,35 +409,17 @@
         // Ctrl+/: Show shortcuts help
         if (mod && (key === '/' || e.code === 'Slash')) {
             e.preventDefault();
-            showShortcutsHelp();
-            trackShortcut('help');
-            return;
-        }
-
-        // Escape: Clear (when focused on either side)
-        if (key === 'escape' && document.activeElement.value
-            && (document.activeElement === sides.tw.text || document.activeElement === sides.cn.text)) {
-            e.preventDefault();
-            clearAll();
+            helpDialog.showModal();
         }
     });
 
-    function showShortcutsHelp() {
-        const helpText = shortcuts.list.map(s => `${s.keys}：${s.desc}`).join('\n');
-        alert(`⌨️ 鍵盤快捷鍵\n\n${helpText}`);
-    }
+    helpDialog.addEventListener('click', (e) => {
+        if (e.target === helpDialog) helpDialog.close(); // 點擊視窗外側的背景
+    });
+    document.getElementById('helpCloseBtn').addEventListener('click', () => helpDialog.close());
 
-    function trackShortcut(action) {
-        try {
-            const count = parseInt(localStorage.getItem('ttos_shortcuts_' + action) || '0', 10);
-            localStorage.setItem('ttos_shortcuts_' + action, count + 1);
-        } catch (e) { /* storage unavailable */ }
-    }
-
-    // ── 優化2: 增強自動保存（多版本歷史）──────
+    // ── 自動保存 ─────────────────────────────
     const STORAGE_KEY = 'ttos_last_conversion';
-    const HISTORY_KEY = 'ttos_history';
-    const MAX_HISTORY = 10;
     const RETENTION_MS = 86400000; // 24 小時後自動刪除，不只是「不恢復」
 
     // 內容沒變就沿用原本的時間：還原後的自動重新轉換不應讓 24 小時期限重新起算
@@ -469,14 +443,6 @@
     function removeSaved() {
         savedInput = null;
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
-    }
-
-    // 清空內容時，本機不再留下任何原文或結果（包含歷史記錄）
-    let wipeCount = 0;
-    function wipeStoredText() {
-        wipeCount++;
-        removeSaved();
-        try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* storage unavailable */ }
     }
 
     // 時間在未來（系統時鐘被調過）超過期限也視為過期，否則會一直留著；NaN 同樣視為過期
@@ -540,58 +506,20 @@
         if (sides[source].text.value && (engines[source].state === 'ready' || !hasResult())) convert();
     }
 
-    // 只在「使用了結果」時記錄（複製、按鈕或快捷鍵轉換），不再記錄打字過程中的每個中間狀態
-    function addToHistory(input, output) {
-        if (!input || !input.trim() || !output) return;
+    // 刪除舊版留下、已不再使用的資料（歷史記錄與快捷鍵使用次數）
+    function removeLegacyData() {
         try {
-            let history = getHistory();
-            const entry = {
-                input: clip(input, 100), // First 100 chars only
-                output: clip(output, 100),
-                from: source,
-                timestamp: Date.now(),
-                inputLength: input.length,
-                outputLength: output.length
-            };
-
-            if (history[0] && history[0].input === entry.input && history[0].inputLength === entry.inputLength) {
-                history[0] = entry; // 重複的就只更新時間
-            } else {
-                history.unshift(entry);
-            }
-
-            history = history.slice(0, MAX_HISTORY);
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-        } catch (e) {
-            console.warn('History save failed:', e);
-        }
+            Object.keys(localStorage)
+                .filter((key) => key === 'ttos_history' || key.startsWith('ttos_shortcuts_'))
+                .forEach((key) => localStorage.removeItem(key));
+        } catch (e) { /* storage unavailable */ }
     }
 
-    function getHistory() {
-        try {
-            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-            if (!Array.isArray(history)) return [];
-            const fresh = history.filter(h => h && isFresh(h.timestamp));
-            if (fresh.length !== history.length) {
-                if (fresh.length) localStorage.setItem(HISTORY_KEY, JSON.stringify(fresh));
-                else localStorage.removeItem(HISTORY_KEY);
-            }
-            return fresh;
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function clearHistory() {
-        try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
-        showToast('🗑️ 歷史記錄已清除');
-    }
-
-    // ── 優化3: 智慧字數限制與警告 ───────────
+    // ── 字數限制 ─────────────────────────────
     const CHAR_LIMITS = {
-        warning: 8000,   // 警告門檻
-        max: 10000,      // 最大限制
-        optimal: 5000    // 建議範圍
+        warning: 40000,   // 警告門檻
+        max: 50000,      // 最大限制
+        optimal: 25000    // 建議範圍
     };
 
     let limitWarningShown = false;
@@ -789,9 +717,6 @@
         if (isResult && sides[source].text.value.trim()
             && (engines[source].state === 'ready' || debounceTimer)) convert();
 
-        // 先記下內容：等待剪貼簿期間使用者可能已修改
-        const original = sides[source].text.value;
-        const wipesBefore = wipeCount;
         const text = sides[side].text.value;
         if (!text) {
             showToast('⚠️ 沒有可複製的內容');
@@ -809,9 +734,6 @@
         if (ok) {
             showToast('✅ 已複製到剪貼簿', true);
             setCopiedState(side, true);
-            // 等待期間已清除的話，不可再把內容寫回歷史
-            if (isResult && wipeCount === wipesBefore) addToHistory(original, text);
-            trackEvent('copy', { length: text.length });
         } else {
             showToast('❌ 複製失敗，請手動選取複製');
         }
@@ -902,12 +824,6 @@
         showToast(punctMode ? `🔁 已開啟標點轉換：${example}` : '🔤 已關閉標點轉換：保留原本的引號', false, 3000);
     });
 
-    // ── Analytics ───────────────────────────
-    // 僅輸出到本機 console，不會傳送到任何伺服器
-    function trackEvent(action, data) {
-        console.log(`[Analytics] ${action}:`, data);
-    }
-
     // ── 依平台顯示正確的修飾鍵（Mac 顯示 ⌘）──
     if (IS_MAC) {
         document.querySelectorAll('kbd[data-mod]').forEach(k => { k.textContent = '⌘'; });
@@ -920,21 +836,7 @@
     function init() {
         loadFromLocalStorage();
         syncRestoredInput();
-        const historyCount = getHistory().length; // 也會順便清除過期的歷史記錄
-        trackEvent('page_load', { historyCount });
-
-        let stats = {};
-        try {
-            stats = {
-                shortcuts: {
-                    convert: localStorage.getItem('ttos_shortcuts_convert') || 0,
-                    clear: localStorage.getItem('ttos_shortcuts_clear') || 0,
-                    copy: localStorage.getItem('ttos_shortcuts_copy') || 0
-                },
-                historyEntries: historyCount
-            };
-        } catch (e) { /* storage unavailable */ }
-        console.log('📊 TtoS Stats:', stats);
+        removeLegacyData();
     }
 
     if (document.readyState === 'loading') {
@@ -962,10 +864,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '1.9.0',
-        getHistory,
-        clearHistory,
-        shortcuts
+        version: '2.0.0'
     };
 
 })();

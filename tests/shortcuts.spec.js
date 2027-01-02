@@ -1,6 +1,6 @@
 const { test, expect } = require('./helpers');
 
-test('Ctrl+Enter 轉換、Ctrl+K 清除、Ctrl+Z 復原、Esc 清除', async ({ app, page }) => {
+test('Ctrl+Enter 轉換、Ctrl+K 清除、Ctrl+Z 復原；Esc 不會清除', async ({ app, page }) => {
     await app.open();
     await app.input.click();
     await page.keyboard.type('後面');
@@ -12,18 +12,20 @@ test('Ctrl+Enter 轉換、Ctrl+K 清除、Ctrl+Z 復原、Esc 清除', async ({ 
     await expect(app.input).toHaveValue('後面');
     await expect(app.output).toHaveValue('后面');
     await page.keyboard.press('Escape');
-    await expect(app.input).toHaveValue('');
+    await expect(app.input).toHaveValue('後面');
 });
 
-test('Ctrl+/ 顯示說明', async ({ app, page }) => {
+test('Ctrl+/ 顯示說明，期間快捷鍵不作用，可用 Esc 關閉', async ({ app, page }) => {
     await app.open();
-    const dialog = page.waitForEvent('dialog').then(async (d) => {
-        const message = d.message();
-        await d.accept();
-        return message;
-    });
+    await app.input.fill('內容');
     await page.keyboard.press('Control+/');
-    expect(await dialog).toContain('Ctrl+Enter：立即轉換');
+    const help = page.getByRole('dialog', { name: '鍵盤快捷鍵' });
+    await expect(help).toBeVisible();
+    await expect(help).toContainText('立即轉換');
+    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Escape');
+    await expect(help).toBeHidden();
+    await expect(app.input).toHaveValue('內容');
 });
 
 test('結果區 Ctrl+C：沒有選取時複製全部，有選取時交給瀏覽器', async ({ app, page }) => {

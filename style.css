@@ -97,8 +97,6 @@ body {
     border-radius: 50%;
     filter: blur(100px);
     opacity: var(--orb-opacity);
-    /* steps：位移緩慢且高度模糊，肉眼看不出差別，但不必每秒重繪 60 次 */
-    animation: float 20s steps(20) infinite;
 }
 
 .orb-1 {
@@ -107,7 +105,6 @@ body {
     background: radial-gradient(circle, #6c8aff 0%, transparent 70%);
     top: -150px;
     right: -100px;
-    animation-delay: 0s;
 }
 
 .orb-2 {
@@ -116,7 +113,6 @@ body {
     background: radial-gradient(circle, #a78bfa 0%, transparent 70%);
     bottom: -100px;
     left: -80px;
-    animation-delay: -7s;
 }
 
 .orb-3 {
@@ -125,13 +121,6 @@ body {
     background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
     top: 50%;
     left: 50%;
-    animation-delay: -14s;
-}
-
-@keyframes float {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    33% { transform: translate(30px, -40px) scale(1.05); }
-    66% { transform: translate(-20px, 20px) scale(0.95); }
 }
 
 /* === Container === */
@@ -579,6 +568,12 @@ textarea::-webkit-scrollbar-thumb:hover {
         field-sizing: content;
     }
 
+    textarea.is-long {
+        flex: none;
+        height: 50dvh;
+        field-sizing: fixed;
+    }
+
     .panel-footer {
         min-height: 2.6rem;
         padding: 0.2rem 1rem;
@@ -756,6 +751,25 @@ textarea:focus-visible {
     margin-bottom: 0.4rem;
 }
 
+.dialog-small {
+    width: min(100vw - 1.5rem, 440px);
+}
+
+.shortcut-list > div {
+    display: flex;
+    gap: 1rem;
+    padding: 0.5rem 0;
+}
+
+.shortcut-list > div + div {
+    border-top: 1px solid var(--border);
+}
+
+.shortcut-list dt {
+    flex: 0 0 7.5rem;
+    white-space: nowrap;
+}
+
 .dialog-hint,
 .dialog-status {
     color: var(--text-muted);
@@ -912,7 +926,8 @@ textarea:focus-visible {
     white-space: nowrap;
 }
 
-.shortcuts-hint kbd {
+.shortcuts-hint kbd,
+.shortcut-list kbd {
     display: inline-block;
     padding: 0.15rem 0.45rem;
     background: var(--surface);

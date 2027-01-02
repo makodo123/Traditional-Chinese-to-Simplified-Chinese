@@ -45,10 +45,9 @@ test('離開頁面前的最後變更會保存或刪除', async ({ app, page }) =
     await expect(app.output).toHaveValue('新后面');
 });
 
-test('超過 24 小時的內容與歷史會刪除', async ({ app, page }) => {
+test('超過 24 小時的內容會刪除', async ({ app, page }) => {
     await app.openWithStorage({
         ...savedEntry('後面', '后面', 26 * HOUR),
-        ttos_history: JSON.stringify([{ input: 'a', output: 'a', timestamp: Date.now() - 26 * HOUR }]),
     });
     await expect(app.input).toHaveValue('');
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);

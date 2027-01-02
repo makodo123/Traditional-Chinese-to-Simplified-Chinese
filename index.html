@@ -108,9 +108,9 @@
                          WebKit 只認所屬表單的設定，因此另外關聯一個不會送出的空表單
                          writingsuggestions / translate：避免瀏覽器把內容送到雲端的寫作建議或翻譯服務 -->
                     <form id="noRefill" autocomplete="off" hidden></form>
-                    <textarea id="inputText" form="noRefill" autocomplete="off" writingsuggestions="false" translate="no" aria-labelledby="inputLabel" placeholder="在此輸入或貼上繁體中文..." spellcheck="false" maxlength="10000"></textarea>
+                    <textarea id="inputText" form="noRefill" autocomplete="off" writingsuggestions="false" translate="no" aria-labelledby="inputLabel" placeholder="在此輸入或貼上繁體中文..." spellcheck="false" maxlength="50000"></textarea>
                     <div class="panel-footer">
-                        <span><span id="inputCount" class="char-count">0 字</span> <span class="char-limit">/ 10,000</span></span>
+                        <span><span id="inputCount" class="char-count">0 字</span> <span class="char-limit">/ 50,000</span></span>
                     </div>
                 </div>
 
@@ -154,9 +154,9 @@
                             </button>
                         </div>
                     </div>
-                    <textarea id="outputText" form="noRefill" autocomplete="off" writingsuggestions="false" translate="no" lang="zh-Hans" aria-labelledby="outputLabel" placeholder="轉換結果會顯示在這裡，也可以直接輸入簡體中文..." spellcheck="false" maxlength="10000"></textarea>
+                    <textarea id="outputText" form="noRefill" autocomplete="off" writingsuggestions="false" translate="no" lang="zh-Hans" aria-labelledby="outputLabel" placeholder="轉換結果會顯示在這裡，也可以直接輸入簡體中文..." spellcheck="false" maxlength="50000"></textarea>
                     <div class="panel-footer panel-footer-split">
-                        <span><span id="outputCount" class="char-count">0 字</span> <span class="char-limit">/ 10,000</span></span>
+                        <span><span id="outputCount" class="char-count">0 字</span> <span class="char-limit">/ 50,000</span></span>
                         <label class="switch phrase-toggle"
                             title="連同兩岸慣用詞一起轉換，例如：軟體 ⇄ 软件、網路 ⇄ 网络、影片 ⇄ 视频。可能改變原意，請自行校對。">
                             <input type="checkbox" id="phraseToggle" role="switch" aria-describedby="phraseHint">
@@ -195,7 +195,7 @@
                     <div class="shortcuts-title">快捷鍵</div>
                     <div class="shortcuts-list">
                         <span><kbd data-mod>Ctrl</kbd>+<kbd>Enter</kbd> 轉換</span>
-                        <span><kbd data-mod>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>Esc</kbd> 清除</span>
+                        <span><kbd data-mod>Ctrl</kbd>+<kbd>K</kbd> 清除</span>
                         <span><kbd data-mod>Ctrl</kbd>+<kbd>/</kbd> 說明</span>
                     </div>
                 </div>
@@ -245,6 +245,29 @@
                     <button id="customClearBtn" type="button" class="word-action" hidden>刪除全部</button>
                 </section>
             </div>
+        </div>
+    </dialog>
+
+    <!-- 快捷鍵說明（Ctrl + /） -->
+    <dialog id="helpDialog" class="dialog dialog-small" aria-labelledby="helpTitle" tabindex="-1">
+        <div class="dialog-body">
+            <div class="dialog-header">
+                <h2 id="helpTitle">鍵盤快捷鍵</h2>
+                <button id="helpCloseBtn" type="button" class="btn-icon" aria-label="關閉">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <dl class="dialog-content shortcut-list">
+                <div><dt><kbd data-mod>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>立即轉換</dd></div>
+                <div><dt><kbd data-mod>Ctrl</kbd>+<kbd>K</kbd></dt><dd>清除兩側的文字</dd></div>
+                <div><dt><kbd data-mod>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>復原剛才的清除（1 分鐘內）</dd></div>
+                <div><dt><kbd data-mod>Ctrl</kbd>+<kbd>C</kbd></dt><dd>複製全部結果（游標在結果那一側，且沒有選取文字）</dd></div>
+                <div><dt><kbd data-mod>Ctrl</kbd>+<kbd>/</kbd></dt><dd>顯示這份說明</dd></div>
+            </dl>
         </div>
     </dialog>
 

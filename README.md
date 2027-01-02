@@ -3,7 +3,7 @@
 線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-1.9.0-informational)
+![Version](https://img.shields.io/badge/version-2.0.0-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -38,7 +38,7 @@
 
 轉換方向以最後輸入的那一側為準，中間的箭頭會指向結果。改在另一側輸入時，原本的文字會被新的結果取代，可按提示中的 **復原** 找回。
 
-單次最多 10,000 字，換行與標點都計入，emoji 與部分罕用字會算 2 字以上。貼上超過上限的文字時會截斷，並告知有多少字未加入。
+單次最多 50,000 字，換行與標點都計入，emoji 與部分罕用字會算 2 字以上。貼上超過上限的文字時會截斷，並告知有多少字未加入。
 
 ## 轉換說明
 
@@ -99,19 +99,17 @@ Mac 請將 `Ctrl` 換成 `⌘`。
 |--------|------|
 | `Ctrl + Enter` | 立即轉換 |
 | `Ctrl + K` | 清除全部 |
-| `Esc` | 清除全部（游標在輸入欄位時） |
 | `Ctrl + Z` | 復原剛才的清除（1 分鐘內） |
 | `Ctrl + C` | 複製全部結果（游標在結果那一側且未選取文字時） |
 | `Ctrl + /` | 顯示快捷鍵說明 |
 
-使用注音、倉頡、拼音等輸入法選字時不會觸發快捷鍵，按 `Esc` 取消選字不會清空內容。
+使用注音、倉頡、拼音等輸入法選字時不會觸發快捷鍵。
 
 ## 隱私與安全
 
 - **文字不會上傳**：唯一的外部連線是向 jsDelivr 下載 OpenCC 的兩個檔案，網址固定，與輸入內容無關
-- **只保存在你的瀏覽器**：上次的內容，以及最近 10 筆「複製」或「手動轉換」的記錄（各保留前 100 字）。
-  按「清除」或把文字刪光就會全部刪除；超過 24 小時的內容會在下次開啟頁面時刪除。
-  另外會記住開關的設定與快捷鍵使用次數，不含任何文字
+- **只保存在你的瀏覽器**：保存上次的內容，方便重新開啟時恢復。按「清除」或把文字刪光就會刪除；
+  超過 24 小時的內容會在下次開啟頁面時刪除。另外會記住開關與外觀的設定
 - **自訂詞彙**屬於設定，同樣只保存在你的瀏覽器，按「清除」不會刪除，可在用詞清單中刪除
 - **不使用網路字型**：網路字型會依畫面上的字分批下載，間接透露輸入了哪些字
 - **防竄改**：以 [SRI](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity) 驗證 OpenCC 檔案，並以 Content Security Policy 限制只能載入這些檔案
@@ -153,8 +151,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 ├── playwright.config.js  # 測試設定
 ├── package.json          # 測試用套件（網站本身不需要）
 ├── .github/              # CI（推送與 PR 時自動測試）與 Dependabot 設定
-├── OPTIMIZATION.md       # 變更日誌與實測效能數據
-└── ENHANCEMENT_v1.2.md   # v1.2 功能說明
+└── CHANGELOG.md          # 變更紀錄
 ```
 
 ### 部署
@@ -176,20 +173,7 @@ Dependabot 每月檢查測試工具與 GitHub Actions 的新版本，合併成�
 
 ## 版本紀錄
 
-- **v1.9.0** - 新增深色與淺色的切換按鈕
-- **v1.8.0** - 大幅改善兩岸用詞轉換：日常用語不再被當成電腦用語（例如「核心價值 → 内核价值」）
-- **v1.7.1** - 修正多個分頁互相覆蓋自訂詞彙，以及清除後用詞清單仍有殘留
-- **v1.7.0** - 新增標點（引號）轉換與「貼上」按鈕
-- **v1.6.0** - 新增用詞清單與自訂詞彙
-- **v1.5.0** - 雙向轉換：可在簡體欄位輸入，轉換成繁體
-- **v1.4.0** - 新增淺色模式，跟隨系統設定自動切換
-- **v1.3.1** - 修正大量表意文字描述符會讓頁面卡死，加強隱私保護
-- **v1.3.0** - 調整介面：標題精簡、突顯「複製」、手機與小筆電不必捲動
-- **v1.2.4** - 升級 OpenCC，修正「抬頭 → 擡头」等錯字，改善用詞轉換
-- **v1.2.3** - 改用內建字型、清除時一併刪除歷史、收緊 CSP，新增自動測試與 CI
-- **v1.2.2** - 修正內容遺失與殘留、輸入法與快捷鍵問題，改善啟動速度與無障礙
-
-更早的版本與詳細內容見 [OPTIMIZATION.md](OPTIMIZATION.md) 與 [ENHANCEMENT_v1.2.md](ENHANCEMENT_v1.2.md)。
+目前版本為 **v2.0.0**，完整內容見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 貢獻
 
