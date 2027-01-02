@@ -131,3 +131,15 @@ test('提示文字較長時，「復原」按鈕不會壓到文字', async ({ ap
         await app.clearBtn.tap();
     }
 });
+
+test('長文改用固定高度時，版面不跳動', async ({ app, page }) => {
+    await app.open();
+    const heights = async (length) => {
+        await app.setText('後面的內容'.repeat(length / 5));
+        await expect(app.outputCount).toHaveText(`${length.toLocaleString('en-US')} 字`);
+        return page.evaluate(() => ['inputText', 'outputText'].map((id) => document.getElementById(id).offsetHeight));
+    };
+    const before = await heights(1500);
+    const after = await heights(1505);
+    for (const i of [0, 1]) expect(Math.abs(after[i] - before[i])).toBeLessThanOrEqual(1);
+});

@@ -21,11 +21,19 @@ test('清除或刪光文字後，本機不留下任何原文或結果', async ({
         await app.input.fill('機密後面');
         await app.convertBtn.click();
         await app.copyBtn.click();
-        await expect.poll(() => app.history()).toEqual([['機密後面', '机密后面']]);
+        expect(await storedText(page)).toContain('機密後面');
         await remove();
-        await expect.poll(() => app.history()).toEqual([]);
-        expect(await storedText(page)).not.toMatch(/機密|机密/);
+        await expect.poll(() => storedText(page)).not.toMatch(/機密|机密/);
     }
+});
+
+test('刪除舊版留下的歷史記錄與使用次數', async ({ app, page }) => {
+    await app.openWithStorage({
+        ttos_history: JSON.stringify([{ input: '機密', output: '机密', timestamp: Date.now() }]),
+        ttos_shortcuts_convert: '3',
+        ttos_phrase_mode: '1',
+    });
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['ttos_phrase_mode']);
 });
 
 test('清除超過 1 分鐘後，無法再用復原找回', async ({ app, page }) => {

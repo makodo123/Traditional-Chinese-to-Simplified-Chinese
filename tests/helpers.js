@@ -117,10 +117,6 @@ class App {
         return this.page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), SAVED_KEY);
     }
 
-    history() {
-        return this.page.evaluate(() => window.TtoS.getHistory().map((h) => [h.input, h.output]));
-    }
-
     copied() {
         return this.page.evaluate(() => window.__copied);
     }

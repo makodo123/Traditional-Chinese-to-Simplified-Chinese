@@ -54,16 +54,14 @@ test('突顯結果那一側的複製，箭頭名稱跟著改變', async ({ app, 
     await expect(app.convertBtn).toHaveAccessibleName('轉換：簡體 → 繁體');
 });
 
-test('兩側都能複製，歷史只記錄複製結果', async ({ app }) => {
+test('兩側都能複製', async ({ app }) => {
     await app.open();
     await app.output.fill('后面');
     await expect(app.input).toHaveValue('後面');
     await app.copyBtn.click();
     await expect.poll(() => app.copied()).toEqual(['后面']);
-    expect(await app.history()).toEqual([]);
     await app.copyTwBtn.click();
     await expect.poll(() => app.copied()).toEqual(['后面', '後面']);
-    expect(await app.history()).toEqual([['后面', '後面']]);
     await expect(app.copyTwBtn.locator('.copy-label')).toHaveText('已複製');
 });
 
@@ -86,7 +84,7 @@ test('清除與復原適用於簡體輸入', async ({ app, page }) => {
     await app.output.fill('后面');
     await expect(app.input).toHaveValue('後面');
     await app.output.focus();
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
     await expect(app.input).toHaveValue('');
     await expect(app.output).toHaveValue('');
     expect(await app.saved()).toBeNull();
@@ -166,12 +164,12 @@ test('反向字典比主引擎先載入時，兩個方向都正常', async ({ ap
 test('轉換結果超過字數上限時，編輯它不會遺失文字', async ({ app, page }) => {
     await app.open();
     await app.phraseLabel.click();
-    await app.setText('软件视频代码'.repeat(1600), app.output); // 9,600 字，「代码 → 程式碼」會變長
-    await expect(app.inputCount).toHaveText('11,200 字');
+    await app.setText('软件视频代码'.repeat(8000), app.output); // 48,000 字，「代码 → 程式碼」會變長
+    await expect(app.inputCount).toHaveText('56,000 字');
     await app.input.focus();
     await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Backspace');
-    await expect(app.inputCount).toHaveText('11,199 字');
+    await expect(app.inputCount).toHaveText('55,999 字');
 });
 
 test('大量表意文字描述符不會讓頁面卡死', async ({ app }) => {
