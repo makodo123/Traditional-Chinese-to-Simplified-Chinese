@@ -3,7 +3,7 @@
 線上繁體、簡體中文雙向轉換工具：邊輸入邊轉換，可選擇連同兩岸慣用詞一起轉換，文字只在你的瀏覽器內處理，不會上傳。
 
 [![測試](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml/badge.svg)](https://github.com/makodo123/Traditional-Chinese-to-Simplified-Chinese/actions/workflows/test.yml)
-![Version](https://img.shields.io/badge/version-2.0.0-informational)
+![Version](https://img.shields.io/badge/version-2.0.1-informational)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **立即使用：<https://makodo123.github.io/Traditional-Chinese-to-Simplified-Chinese/>**
@@ -187,7 +187,7 @@ Dependabot 每月檢查測試工具與 GitHub Actions 的新版本，合併成�
 
 ## 版本紀錄
 
-目前版本為 **v2.0.0**，完整內容見 [CHANGELOG.md](CHANGELOG.md)。
+目前版本為 **v2.0.1**，完整內容見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 貢獻
 

@@ -137,3 +137,33 @@ test('CSP 阻擋行內腳本與對外連線', async ({ app, page }) => {
     });
     expect(result).toEqual({ inline: false, blocked: true });
 });
+
+test('瀏覽器空間不足而無法保存時，不留下先前的內容', async ({ app, page }) => {
+    await app.open();
+    await app.setText('機密後面');
+    await expect.poll(() => storedText(page)).toContain('機密後面');
+    await page.evaluate(() => {
+        Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    });
+    await app.setText('新的內容');
+    await expect.poll(() => storedText(page)).not.toMatch(/機密|机密/);
+});
+
+test('被其他網頁嵌入時，不會覆蓋或刪除使用者保存的內容', async ({ app, page }) => {
+    await app.open();
+    await app.setText('我保存的內容');
+    await expect.poll(() => storedText(page)).toContain('我保存的內容');
+    const before = await page.evaluate(() => localStorage.getItem('ttos_last_conversion'));
+
+    await page.goto('/style.css'); // 同網域的空白頁面，沒有 CSP
+    await page.evaluate(() => {
+        document.body.innerHTML = '<iframe src="/" width="900" height="700"></iframe>';
+    });
+    const frame = page.frameLocator('iframe');
+    await frame.locator('#inputText').fill('後面');
+    await expect(frame.locator('#outputText')).toHaveValue('后面'); // 轉換功能照常
+    expect(await page.evaluate(() => localStorage.getItem('ttos_last_conversion'))).toBe(before);
+    await frame.locator('#clearBtn').click();
+    await expect(frame.locator('#outputText')).toHaveValue('');
+    expect(await page.evaluate(() => localStorage.getItem('ttos_last_conversion'))).toBe(before);
+});
