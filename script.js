@@ -420,6 +420,8 @@
 
     // ── 自動保存 ─────────────────────────────
     const STORAGE_KEY = 'ttos_last_conversion';
+    // 被其他網頁以 iframe 嵌入時，不顯示也不更動先前保存的內容
+    const isEmbedded = window.self !== window.top;
     const RETENTION_MS = 86400000; // 24 小時後自動刪除，不只是「不恢復」
 
     // 內容沒變就沿用原本的時間：還原後的自動重新轉換不應讓 24 小時期限重新起算
@@ -433,15 +435,19 @@
             savedSource = source;
             savedAt = Date.now();
         }
+        if (isEmbedded) return;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ input, output, from: source, timestamp: savedAt }));
         } catch (e) {
             console.warn('LocalStorage save failed:', e);
+            // 例如空間不足：刪掉先前的內容，否則下次會恢復成早已被取代的文字
+            try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
         }
     }
 
     function removeSaved() {
         savedInput = null;
+        if (isEmbedded) return;
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
     }
 
@@ -465,8 +471,7 @@
     }
 
     function loadFromLocalStorage() {
-        // 被其他網站以 iframe 嵌入時，不顯示先前保存的內容
-        if (window.self !== window.top) return;
+        if (isEmbedded) return;
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (!saved) return;
@@ -864,7 +869,7 @@
 
     // ── Expose to window for debugging ──────
     window.TtoS = {
-        version: '2.0.0'
+        version: '2.0.1'
     };
 
 })();
