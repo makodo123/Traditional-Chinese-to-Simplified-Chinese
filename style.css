@@ -33,6 +33,33 @@
     --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* 淺色模式：data-theme 由 theme.js 在畫面繪製前設定（跟隨系統或使用者的選擇）。
+   文字對比在背景光暈上也須達 WCAG AA 的 4.5:1 */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f3f5fa;
+    --surface: #ffffff;
+    --surface-hover: #eef1f8;
+    --border: #d5dae6;
+    --border-active: #9aa3bb;
+    --text: #1b2030;
+    --text-muted: #525a73;
+    --text-placeholder: #656d86;
+    --accent: #3d5bd9;
+    --accent-glow: rgba(61, 91, 217, 0.22);
+    --accent-hover: #2f49b8;
+    --accent-soft: rgba(61, 91, 217, 0.1);
+    --accent-alt: #7c3aed;
+    --on-accent: #ffffff;
+    --success: #15803d;
+    --count-warning: #a16207;
+    --count-danger: #c2410c;
+    --count-limit: #dc2626;
+    --orb-opacity: 0.16;
+    --shadow-panel: 0 4px 24px rgba(27, 32, 48, 0.08);
+    --shadow-toast: 0 8px 30px rgba(27, 32, 48, 0.18);
+}
+
 * {
     margin: 0;
     padding: 0;

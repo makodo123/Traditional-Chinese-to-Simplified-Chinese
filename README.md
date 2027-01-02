@@ -142,8 +142,7 @@ npm test                    # 只跑單一瀏覽器：npm test -- --project=chro
 
 ```
 ├── index.html            # 主頁面
-├── style.css             # 樣式（深色）
-├── light.css             # 淺色模式的顏色
+├── style.css             # 樣式
 ├── theme.js              # 深色與淺色切換
 ├── script.js             # 轉換與介面邏輯
 ├── words.js              # 用詞清單與自訂詞彙
